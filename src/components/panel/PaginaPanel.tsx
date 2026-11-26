@@ -371,7 +371,7 @@ export function PaginaPanel({
             abierto={ventana?.tipo === "etiqueta" && !!enVentana}
             titulo={ventana?.tipo === "etiqueta" ? TITULO_ETIQUETA[ventana.clase] : "Etiqueta"}
             onCerrar={cerrar}
-            ancho={ventana?.tipo === "etiqueta" && ventana.clase === "interna" ? "max-w-[42rem]" : "max-w-[30rem]"}
+            ancho={ventana?.tipo === "etiqueta" && ventana.clase === "interna" ? "max-w-[50rem]" : "max-w-[30rem]"}
           >
             {enVentana && ventana?.tipo === "etiqueta" &&
               (ventana.clase === "interna" ? (

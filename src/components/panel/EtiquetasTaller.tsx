@@ -20,14 +20,24 @@ export const TITULO_ETIQUETA: Record<ClaseEtiqueta, string> = {
  * La etiqueta con su botón de imprimir: al imprimir sale solo ella, arriba a la izquierda de la
  * hoja (ver `.impresion`). En una pantalla angosta se corre de costado en lugar de achicarse.
  */
-function VistaEtiqueta({ descripcion, nota, children }: { descripcion: string; nota?: string; children: ReactNode }) {
+function VistaEtiqueta({
+  descripcion,
+  nota,
+  imprimir = "Imprimir etiqueta",
+  children,
+}: {
+  descripcion: string;
+  nota?: string;
+  imprimir?: string;
+  children: ReactNode;
+}) {
   return (
     <div className="flex flex-col items-start gap-5">
       <p>{descripcion}</p>
-      <div className="max-w-full overflow-x-auto">{children}</div>
+      <div className="w-full overflow-x-auto">{children}</div>
       {nota && <p className="text-[0.9375rem] leading-snug text-grafito">{nota}</p>}
       <button type="button" onClick={() => window.print()} className="placa">
-        Imprimir etiqueta
+        {imprimir}
       </button>
     </div>
   );
@@ -72,7 +82,10 @@ const FILA = "h-[calc(11.5*var(--mm))]";
  * de las palabras y el ancho de la letra cambian de un navegador a otro.
  */
 const tamanoDato = (valor = "") =>
-  valor.length > 50 ? "text-[calc(2.7*var(--mm))]" : valor.length > 24 ? "text-[calc(3.5*var(--mm))]" : "text-[calc(4.4*var(--mm))]";
+  valor.length > 104 ? "text-[calc(2.7*var(--mm))]" : valor.length > 50 ? "text-[calc(3.5*var(--mm))]" : "text-[calc(4.4*var(--mm))]";
+
+/** El taller pega la interna en las partes del transformador cuando lo desarma: en la hoja salen tres iguales. */
+const COPIAS = [1, 2, 3] as const;
 
 /**
  * La que acompaña al transformador en el taller cuando se desarma, según la nota del jefe de taller y con sus
@@ -80,8 +93,10 @@ const tamanoDato = (valor = "") =>
  * de transformación, que se escriben con lapicera en el papel y después se cargan en el paso 3. Lo que no está
  * cargado sale en blanco, para escribirlo.
  *
- * Al imprimir ocupa todo el ancho de la hoja, sea cual sea el papel, y crece entera: sus medidas van en `--mm`, un
- * milímetro de la etiqueta en pantalla (148 × 105 mm), que se calcula con el ancho que le toque.
+ * En pantalla se ve una, con la forma que tiene en A4. Al imprimir, las tres se reparten el alto de la hoja y ocupan
+ * todo el ancho, sea cual sea el papel (190 × 86 mm en A4, 196 × 80 en carta). Los 10 mm entre una y otra dejan lugar
+ * para cortarlas, o para el corte de una plancha autoadhesiva de tres. Sus medidas van en `--mm`: el alto que le toque
+ * a la etiqueta, dividido en 105.
  */
 export function EtiquetaInterna({ equipo, empresa }: { equipo: EquipoTaller; empresa: string }) {
   const potencia = equipo.placa?.potencia;
@@ -104,76 +119,84 @@ export function EtiquetaInterna({ equipo, empresa }: { equipo: EquipoTaller; emp
 
   return (
     <VistaEtiqueta
-      descripcion="Los datos se anotan sobre la etiqueta impresa."
+      descripcion="Vista previa. Al imprimir salen tres iguales en la hoja. Los datos se anotan sobre la etiqueta impresa."
+      imprimir="Imprimir las tres etiquetas"
       nota={faltan.length > 0 ? `Sin cargar. ${faltan.join(" ")} Lo que se cargue ahí sale impreso; lo demás queda en blanco, para escribirlo en el papel.` : undefined}
     >
-      <div className="impresion @container grid aspect-[148/105] w-[148mm] grid-cols-[minmax(0,70fr)_minmax(0,78fr)] grid-rows-1 overflow-hidden border-2 border-tinta bg-blanco text-tinta [--mm:calc(100cqw/148)] print:w-full">
-        <dl className="grid min-h-0 grid-rows-8 border-r-2 border-tinta">
-          {datos.map(({ nombre, valor }) => (
-            <div key={nombre} className="grid min-h-0 grid-cols-[calc(26.5*var(--mm))_minmax(0,1fr)] items-center gap-[calc(1.5*var(--mm))] overflow-hidden border-b-2 border-tinta px-[calc(2*var(--mm))] last:border-b-0">
-              <dt className={ROTULO}>{nombre}</dt>
-              <dd className={`break-words font-bold leading-[1.1] ${tamanoDato(valor)}`}>{valor}</dd>
-            </div>
-          ))}
-        </dl>
-        <table className="h-full w-full table-fixed border-separate border-spacing-0 [&_tbody_tr:last-child>*]:border-b-0 [&_tr>*:last-child]:border-r-0">
-          <colgroup>
-            <col className="w-[calc(17*var(--mm))]" />
-          </colgroup>
-          <thead>
-            <tr className={FILA}>
-              <td className={CELDA} />
-              <th scope="col" className={`${CELDA} ${ROTULO}`}>
-                AT/
-                <Tierra />
-              </th>
-              <th scope="col" className={`${CELDA} ${ROTULO}`}>
-                BT/
-                <Tierra />
-              </th>
-              <th scope="col" className={`${CELDA} ${ROTULO}`}>
-                AT/BT
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr className={FILA}>
-              <th scope="row" className={`${CELDA} rotulo text-[calc(3.4*var(--mm))]`}>
-                Aislación
-              </th>
-              <td className={CELDA} />
-              <td className={CELDA} />
-              <td className={CELDA} />
-            </tr>
-            <tr className={FILA}>
-              <th scope="colgroup" colSpan={4} className={`${CELDA} ${ROTULO} border-t-2`}>
-                Relación de transformación
-              </th>
-            </tr>
-            <tr className={FILA}>
-              <td className={CELDA} />
-              <th scope="col" className={`${CELDA} ${ROTULO}`}>
-                U
-              </th>
-              <th scope="col" className={`${CELDA} ${ROTULO}`}>
-                V
-              </th>
-              <th scope="col" className={`${CELDA} ${ROTULO}`}>
-                W
-              </th>
-            </tr>
-            {[1, 2, 3, 4, 5].map((punto) => (
-              <tr key={punto} className={FILA}>
-                <th scope="row" className={`${CELDA} ${ROTULO}`}>
-                  {punto})
-                </th>
-                <td className={CELDA} />
-                <td className={CELDA} />
-                <td className={CELDA} />
-              </tr>
-            ))}
-          </tbody>
-        </table>
+      <div className="impresion min-w-[148mm] max-w-[190mm] print:right-0 print:bottom-0 print:grid print:min-w-0 print:max-w-none print:grid-rows-3 print:gap-[10mm]">
+        {COPIAS.map((copia) => (
+          <div
+            key={copia}
+            className={`aspect-[190/86] w-full grid-cols-[minmax(0,70fr)_minmax(0,78fr)] grid-rows-1 overflow-hidden border-2 border-tinta bg-blanco text-tinta [--mm:calc(100cqh/105)] [container-type:size] print:aspect-auto print:min-h-0 ${copia === 1 ? "grid" : "hidden print:grid"}`}
+          >
+            <dl className="grid min-h-0 grid-rows-8 border-r-2 border-tinta">
+              {datos.map(({ nombre, valor }) => (
+                <div key={nombre} className="grid min-h-0 grid-cols-[calc(26.5*var(--mm))_minmax(0,1fr)] items-center gap-[calc(1.5*var(--mm))] overflow-hidden border-b-2 border-tinta px-[calc(2*var(--mm))] last:border-b-0">
+                  <dt className={ROTULO}>{nombre}</dt>
+                  <dd className={`break-words font-bold leading-[1.1] ${tamanoDato(valor)}`}>{valor}</dd>
+                </div>
+              ))}
+            </dl>
+            <table className="h-full w-full table-fixed border-separate border-spacing-0 [&_tbody_tr:last-child>*]:border-b-0 [&_tr>*:last-child]:border-r-0">
+              <colgroup>
+                <col className="w-[calc(17*var(--mm))]" />
+              </colgroup>
+              <thead>
+                <tr className={FILA}>
+                  <td className={CELDA} />
+                  <th scope="col" className={`${CELDA} ${ROTULO}`}>
+                    AT/
+                    <Tierra />
+                  </th>
+                  <th scope="col" className={`${CELDA} ${ROTULO}`}>
+                    BT/
+                    <Tierra />
+                  </th>
+                  <th scope="col" className={`${CELDA} ${ROTULO}`}>
+                    AT/BT
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr className={FILA}>
+                  <th scope="row" className={`${CELDA} rotulo text-[calc(3.4*var(--mm))]`}>
+                    Aislación
+                  </th>
+                  <td className={CELDA} />
+                  <td className={CELDA} />
+                  <td className={CELDA} />
+                </tr>
+                <tr className={FILA}>
+                  <th scope="colgroup" colSpan={4} className={`${CELDA} ${ROTULO} border-t-2`}>
+                    Relación de transformación
+                  </th>
+                </tr>
+                <tr className={FILA}>
+                  <td className={CELDA} />
+                  <th scope="col" className={`${CELDA} ${ROTULO}`}>
+                    U
+                  </th>
+                  <th scope="col" className={`${CELDA} ${ROTULO}`}>
+                    V
+                  </th>
+                  <th scope="col" className={`${CELDA} ${ROTULO}`}>
+                    W
+                  </th>
+                </tr>
+                {[1, 2, 3, 4, 5].map((punto) => (
+                  <tr key={punto} className={FILA}>
+                    <th scope="row" className={`${CELDA} ${ROTULO}`}>
+                      {punto})
+                    </th>
+                    <td className={CELDA} />
+                    <td className={CELDA} />
+                    <td className={CELDA} />
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        ))}
       </div>
     </VistaEtiqueta>
   );
