@@ -87,8 +87,12 @@ export function leerDatosTaller(valor: unknown): DatosTaller {
   });
 }
 
-/** Si no tiene ningún dato cargado. */
+/**
+ * Si no tiene ningún dato cargado. Mira solo los campos del taller: los datos guardados traen además quién y
+ * cuándo, y eso no es un dato.
+ */
 export function datosTallerVacios(datos: DatosTaller): boolean {
-  const { alta, baja, ...resto } = datosTallerParaGuardar(datos);
-  return !Object.keys(alta).length && !Object.keys(baja).length && !Object.keys(resto).length;
+  const { alta, baja, prespanMedidas, prespanPeso, derivaciones, notas } = datosTallerParaGuardar(datos);
+  const resto = [prespanMedidas, prespanPeso, derivaciones, notas];
+  return !Object.keys(alta).length && !Object.keys(baja).length && resto.every((v) => v === undefined);
 }
