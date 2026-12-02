@@ -35,8 +35,10 @@ import { conTransformadores, esperar, guardarDatos, leerDatos } from "./datos";
 export class PanelLocal implements PanelRepositorio {
   async obtenerTaller(rol: RolPersonal): Promise<Taller> {
     await esperar(500);
-    const { empresas, transformadores, equipos, cuentas, personal, avisos } = leerDatos();
+    const { empresas: todas, transformadores, equipos, cuentas, personal, avisos } = leerDatos();
     const limites = leerLimites(avisos);
+    // Como en Firestore, la facturación solo la carga quien administra las empresas.
+    const empresas = puede(rol, "empresas") ? todas : todas.map((e) => ({ ...e, facturacion: undefined }));
     // Como en Firestore, las cuentas solo las ve quien puede administrarlas.
     return puede(rol, "cuentas")
       ? { empresas, transformadores, equipos, cuentas, personal, avisos: limites }

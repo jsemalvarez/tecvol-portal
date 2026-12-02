@@ -1,5 +1,5 @@
 /**
- * Datos de una empresa para emitir el certificado y la factura. Todos son opcionales: el taller los
+ * Datos de una empresa para emitir el certificado y la factura. Todos son opcionales: el administrador los
  * completa cuando los tiene. Viven en `empresas/{id}.facturacion`, que también lee el cliente de la empresa.
  */
 export interface Facturacion {

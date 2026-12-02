@@ -77,7 +77,7 @@ Es personal quien tenga un documento en `personal/{uid}` (el UID de su usuario d
 | Rol (`rol`) | Puede |
 |---|---|
 | `administrador` | Todo: equipos (alta, edición, estado, informe, baja), transformadores (alta, edición, baja), empresas, cuentas de clientes y cuentas del personal |
-| `jefe-taller` | Registrar equipos y actualizarlos (datos, estado e informe), y dar de baja transformadores. No da de baja O.T. ni ve empresas o cuentas |
+| `jefe-taller` | Registrar equipos y actualizarlos (datos, estado e informe), dar de baja transformadores y crear empresas con solo el nombre. No da de baja O.T. ni entra a "Empresas y cuentas": no ve ni cambia los datos de facturación, ni maneja cuentas |
 
 Las cuentas de clientes solo leen los equipos de su empresa, en el portal.
 
@@ -107,7 +107,9 @@ En `/panel` el personal (los dos roles):
   verdadero; si ya está en otra O.T. avisa pero deja seguir, porque varias se facturan juntas), la fecha de
   recepción, la de compromiso (opcional: el portal no la muestra), la referencia y el motivo del ingreso. Al guardarlo se genera el código de seguimiento y se crea
   `ordenes/{codigo}` con `faltaTrafo`: la O.T. queda en el panel como "Falta el transformador", el cliente no
-  la ve y el código no sirve en la consulta pública, porque todavía no existe `seguimiento/{codigo}`. El paso 2
+  la ve y el código no sirve en la consulta pública, porque todavía no existe `seguimiento/{codigo}`. Si la
+  empresa no está en la lista, el enlace "Crear una empresa nueva" de abajo la crea y la deja elegida: el jefe
+  de taller escribe solo el nombre, y los datos de facturación los completa después el administrador. El paso 2
   es el transformador: se busca entre los del cliente por N.º de trafo o N.º T (también uno que tuvo antes); si
   ya pasó por el taller se elige, y si llegó con otro N.º T se le cambia ahí mismo; si no, se da de alta con su
   chapa. Al guardarlo se crea `seguimiento/{codigo}`, el cliente ve la O.T. como «Ingresado» y ya se pueden
@@ -183,7 +185,8 @@ En `/panel` el personal (los dos roles):
 Solo el administrador:
 
 - **Da de baja un equipo** desde "Editar", y lo reactiva desde la vista "Dados de baja" de la lista.
-- En `/panel/empresas`, **crea, renombra y da de baja empresas y cuentas de clientes**, y pasa una cuenta a
+- En `/panel/empresas`, **crea, renombra y da de baja empresas y cuentas de clientes**, carga y cambia los
+  **datos de facturación** de cada empresa (también de las que creó el jefe de taller), y pasa una cuenta a
   otra empresa. La cuenta se crea con una contraseña que nadie conoce y el cliente recibe el email de
   Firebase para elegir la suya.
 - En `/panel/personal`, **crea cuentas del personal** con su rol, les cambia el rol o las da de baja. Su
@@ -199,7 +202,7 @@ directamente: esa cuenta no tendría empresa ni sería personal, así que no ver
 | Colección | Quién lee | Quién escribe | Contenido |
 |---|---|---|---|
 | `personal/{uid}` | El administrador; cada uno, el suyo | El administrador (no el suyo) | `rol`, `email` y `baja` (opcional) |
-| `empresas/{id}` | El personal; cada cliente, la suya | El administrador | `nombre`: como lo ve el cliente en su portal; `baja` |
+| `empresas/{id}` | El personal; cada cliente, la suya | El administrador; el jefe de taller solo la crea, con `nombre` y `creada` | `nombre`: como lo ve el cliente en su portal; `facturacion` (razón social, CUIT, domicilio, teléfonos, inicio de actividades); `creada`; `baja` |
 | `clientes/{uid}` | El administrador; cada cliente, la suya | El administrador | `empresa` (el ID de `empresas`), `email` y `baja` |
 | `ordenes/{codigo}` | El personal; cada cliente, las de su empresa | El personal | `empresa`, `trafo`, `referencia`, `serie`, `numeroOrden`, `numeroOrdenTemporal`, `numeroTIngreso` (antes `numeroTrafo`), `compromiso`, chapa, `archivos` (los PDF, ver abajo)… y `baja` |
 | `informes/{codigo}` | El personal | El personal | Informe de diagnóstico |

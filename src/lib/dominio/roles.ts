@@ -16,7 +16,7 @@ export const NOMBRES_ROL: Record<Rol, string> = {
 export const DESCRIPCIONES_ROL: Record<RolPersonal, string> = {
   administrador: "Todo el panel: equipos, empresas, cuentas de empresas y cuentas del personal.",
   "jefe-taller":
-    "Registra equipos, cambia su estado, corrige sus datos, carga el informe, los datos del taller y los PDF, y da de baja transformadores. No da de baja O.T. ni maneja empresas o cuentas.",
+    "Registra equipos, cambia su estado, corrige sus datos, carga el informe, los datos del taller y los PDF, y da de baja transformadores. Crea empresas con solo el nombre. No da de baja O.T. ni maneja los datos de facturación de las empresas ni las cuentas.",
 };
 
 /**
@@ -24,16 +24,18 @@ export const DESCRIPCIONES_ROL: Record<RolPersonal, string> = {
  *   da de baja).
  * - `baja-equipos`: dar de baja una O.T. y reactivarla.
  * - `baja-transformadores`: dar de baja un transformador (se destruyó o el cliente ya no lo tiene) y reactivarlo.
- * - `empresas`: crear, editar y dar de baja empresas.
+ * - `crear-empresas`: crear una empresa con solo el nombre, desde el formulario de una O.T. o de un transformador.
+ * - `empresas`: la sección «Empresas y cuentas»: crear empresas con sus datos de facturación, verlos, editarlos y
+ *   dar de baja empresas.
  * - `cuentas`: crear, editar y dar de baja cuentas de clientes y del personal.
  * - `avisos`: cambiar los días que puede llevar un equipo antes de que el panel avise.
  */
-export type Permiso = "equipos" | "baja-equipos" | "baja-transformadores" | "empresas" | "cuentas" | "avisos";
+export type Permiso = "equipos" | "baja-equipos" | "baja-transformadores" | "crear-empresas" | "empresas" | "cuentas" | "avisos";
 
 /** Las reglas de Firestore (`firestore.rules`) aplican lo mismo: si cambia acá, cambia allá. */
 const PERMISOS: Record<RolPersonal, readonly Permiso[]> = {
-  administrador: ["equipos", "baja-equipos", "baja-transformadores", "empresas", "cuentas", "avisos"],
-  "jefe-taller": ["equipos", "baja-transformadores"],
+  administrador: ["equipos", "baja-equipos", "baja-transformadores", "crear-empresas", "empresas", "cuentas", "avisos"],
+  "jefe-taller": ["equipos", "baja-transformadores", "crear-empresas"],
 };
 
 export function esRolPersonal(valor: unknown): valor is RolPersonal {

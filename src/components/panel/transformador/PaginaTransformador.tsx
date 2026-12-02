@@ -300,7 +300,7 @@ export function PanelNuevoTransformador() {
           <FormularioTransformador
             taller={api.taller}
             acciones={api.acciones}
-            nuevaEmpresa={api.puede("empresas") ? (onCreada) => api.abrir({ tipo: "empresa", onCreada }) : undefined}
+            nuevaEmpresa={api.puede("crear-empresas") ? (onCreada) => api.abrir({ tipo: "empresa", onCreada }) : undefined}
             puedeDarDeBaja={api.puede("baja-transformadores")}
             onGuardado={(trafo) => {
               dejarAviso(`Se dio de alta el transformador ${nombreTrafo(trafo)}.`);

@@ -7,7 +7,7 @@ service cloud.firestore {
     // Personal de Tecvol: tiene un documento en personal/{uid} con un rol válido y sin baja.
     //   - administrador: todo (equipos, bajas, empresas, cuentas de clientes y del personal).
     //   - jefe-taller: registra equipos y los actualiza (datos, estado e informe), y da de baja transformadores.
-    //     No da de baja O.T.
+    //     Crea empresas con solo el nombre. No da de baja O.T. ni toca los datos de facturación.
     // Mismos permisos que src/lib/dominio/roles.ts: si cambia uno, cambia el otro.
     // Nada se borra (delete: false en todo): las bajas son lógicas, con el campo `baja` (timestamp).
 
@@ -101,6 +101,14 @@ service cloud.firestore {
       return textoHasta(d.nombre, 120) && facturacionValida(d) && bajaValida(d);
     }
 
+    // Empresa nueva con solo el nombre y la fecha de alta, que pone el servidor: lo que crea el jefe de taller.
+    // Sin facturación ni baja; esos datos los carga después el administrador.
+    function empresaSoloNombre(d) {
+      return d.keys().hasOnly(['nombre', 'creada'])
+        && textoHasta(d.nombre, 120)
+        && d.creada == request.time;
+    }
+
     function consultaValida(d) {
       return d.keys().hasOnly(['empresa', 'nombre', 'email', 'telefono', 'localidad', 'equipo', 'descripcion', 'estado', 'creada'])
         && d.keys().hasAll(['empresa', 'nombre', 'email', 'descripcion', 'estado', 'creada'])
@@ -156,11 +164,13 @@ service cloud.firestore {
     }
 
     // Empresas clientes: el cliente lee solo la suya (su nombre y sus datos de facturación); el personal
-    // las lee para asignarlas a los equipos; solo el administrador las crea, edita o da de baja.
+    // las lee para asignarlas a los equipos. El jefe de taller crea una con solo el nombre; el administrador
+    // la crea con sus datos de facturación, y es el único que los cambia, la renombra o la da de baja.
     match /empresas/{empresa} {
       allow get: if esClienteDe(empresa);
       allow read: if esPersonal();
-      allow create: if esAdministrador() && empresaValida(request.resource.data) && activo(request.resource.data);
+      allow create: if (esAdministrador() && empresaValida(request.resource.data) && activo(request.resource.data))
+        || (esPersonal() && empresaSoloNombre(request.resource.data));
       allow update: if esAdministrador() && empresaValida(request.resource.data);
       allow delete: if false;
     }

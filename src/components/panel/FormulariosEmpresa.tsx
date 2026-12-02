@@ -19,16 +19,23 @@ import type { AccionesPanel } from "./usePanel";
 
 const EMAIL_VALIDO = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
 
-/** Crea una empresa o, con `empresa`, le cambia el nombre y los datos de facturación. */
+/**
+ * Crea una empresa o, con `empresa`, le cambia el nombre y los datos de facturación. Sin `conFacturacion`
+ * (el jefe de taller), la crea con solo el nombre: los datos de facturación los carga el administrador.
+ */
 export function FormularioEmpresa({
   empresa,
+  conFacturacion = true,
   acciones,
   onGuardada,
 }: {
   empresa?: Empresa;
+  /** Muestra y guarda los datos de facturación. Solo cuenta al crear: editar es siempre con ellos. */
+  conFacturacion?: boolean;
   acciones: AccionesPanel;
   onGuardada: (empresa: Empresa) => void;
 }) {
+  const facturable = conFacturacion || !!empresa;
   const id = useId();
   const [nombre, setNombre] = useState(empresa?.nombre ?? "");
   const [facturacion, setFacturacion] = useState<Facturacion>(() => ({
@@ -48,7 +55,7 @@ export function FormularioEmpresa({
   async function guardar(evento: FormEvent) {
     evento.preventDefault();
     const valor = nombre.trim();
-    const cuit = digitosCuit(facturacion.cuit ?? "");
+    const cuit = facturable ? digitosCuit(facturacion.cuit ?? "") : "";
     const cuitMal = cuit && !cuitValido(cuit);
     if (cuitMal) {
       setErrorCuit(
@@ -57,7 +64,7 @@ export function FormularioEmpresa({
     }
     if (!valor) setFalta(true);
     if (!valor || cuitMal) return;
-    const datos = { nombre: valor, facturacion: facturacionParaGuardar({ ...facturacion, cuit }) };
+    const datos = { nombre: valor, facturacion: facturable ? facturacionParaGuardar({ ...facturacion, cuit }) : undefined };
     setGuardando(true);
     try {
       if (!empresa) return onGuardada(await acciones.crearEmpresa(datos));
@@ -91,60 +98,66 @@ export function FormularioEmpresa({
         <p className="mt-2 text-[0.9375rem] text-grafito">Como se va a ver en su portal.</p>
         <MensajeCampo id={`${id}-nombre-error`} texto={falta ? "Escriba el nombre de la empresa." : undefined} />
       </div>
-      <fieldset className="flex flex-col gap-6 border-t-[3px] border-acero pt-5">
-        <legend className="sr-only">Datos de facturación</legend>
-        <div aria-hidden="true">
-          <p className="rotulo text-[0.9375rem]">Datos de facturación</p>
-          <p className="mt-1 text-[0.9375rem] text-grafito">Para el certificado y la factura. Si no los tiene ahora, puede completarlos después.</p>
-        </div>
-        <CampoTexto
-          id={`${id}-razon`}
-          etiqueta="Razón social"
-          valor={facturacion.razonSocial ?? ""}
-          onCambio={campo("razonSocial")}
-          maxLength={LARGOS_FACTURACION.razonSocial}
-        />
-        <div className="grid gap-6 sm:grid-cols-2">
-          <CampoTexto
-            id={`${id}-cuit`}
-            etiqueta="CUIT"
-            valor={facturacion.cuit ?? ""}
-            onCambio={campo("cuit")}
-            error={errorCuit}
-            numerico
-            maxLength={16}
-          />
-          <div>
-            <label htmlFor={`${id}-inicio`} className="rotulo block text-[0.9375rem]">
-              Inicio de actividades
-            </label>
-            <input
-              id={`${id}-inicio`}
-              type="date"
-              value={facturacion.inicioActividades ?? ""}
-              max={fechaParaCampo(new Date())}
-              onChange={(e) => campo("inicioActividades")(e.target.value)}
-              className="renglon mt-1"
-            />
+      {facturable ? (
+        <fieldset className="flex flex-col gap-6 border-t-[3px] border-acero pt-5">
+          <legend className="sr-only">Datos de facturación</legend>
+          <div aria-hidden="true">
+            <p className="rotulo text-[0.9375rem]">Datos de facturación</p>
+            <p className="mt-1 text-[0.9375rem] text-grafito">Para el certificado y la factura. Si no los tiene ahora, puede completarlos después.</p>
           </div>
-        </div>
-        <CampoTexto
-          id={`${id}-domicilio`}
-          etiqueta="Domicilio"
-          valor={facturacion.domicilio ?? ""}
-          onCambio={campo("domicilio")}
-          ayuda="Calle y número, localidad, código postal y provincia."
-          maxLength={LARGOS_FACTURACION.domicilio}
-        />
-        <CampoTexto
-          id={`${id}-telefonos`}
-          etiqueta="Teléfonos"
-          valor={facturacion.telefonos ?? ""}
-          onCambio={campo("telefonos")}
-          ayuda="Puede poner varios, con el fax y la guardia si los tiene."
-          maxLength={LARGOS_FACTURACION.telefonos}
-        />
-      </fieldset>
+          <CampoTexto
+            id={`${id}-razon`}
+            etiqueta="Razón social"
+            valor={facturacion.razonSocial ?? ""}
+            onCambio={campo("razonSocial")}
+            maxLength={LARGOS_FACTURACION.razonSocial}
+          />
+          <div className="grid gap-6 sm:grid-cols-2">
+            <CampoTexto
+              id={`${id}-cuit`}
+              etiqueta="CUIT"
+              valor={facturacion.cuit ?? ""}
+              onCambio={campo("cuit")}
+              error={errorCuit}
+              numerico
+              maxLength={16}
+            />
+            <div>
+              <label htmlFor={`${id}-inicio`} className="rotulo block text-[0.9375rem]">
+                Inicio de actividades
+              </label>
+              <input
+                id={`${id}-inicio`}
+                type="date"
+                value={facturacion.inicioActividades ?? ""}
+                max={fechaParaCampo(new Date())}
+                onChange={(e) => campo("inicioActividades")(e.target.value)}
+                className="renglon mt-1"
+              />
+            </div>
+          </div>
+          <CampoTexto
+            id={`${id}-domicilio`}
+            etiqueta="Domicilio"
+            valor={facturacion.domicilio ?? ""}
+            onCambio={campo("domicilio")}
+            ayuda="Calle y número, localidad, código postal y provincia."
+            maxLength={LARGOS_FACTURACION.domicilio}
+          />
+          <CampoTexto
+            id={`${id}-telefonos`}
+            etiqueta="Teléfonos"
+            valor={facturacion.telefonos ?? ""}
+            onCambio={campo("telefonos")}
+            ayuda="Puede poner varios, con el fax y la guardia si los tiene."
+            maxLength={LARGOS_FACTURACION.telefonos}
+          />
+        </fieldset>
+      ) : (
+        <p className="border-t-[3px] border-acero pt-5 text-[0.9375rem] text-grafito">
+          Los datos de facturación de la empresa los carga un administrador.
+        </p>
+      )}
       <button type="submit" className="placa self-start" disabled={guardando}>
         {guardando ? "Guardando…" : empresa ? "Guardar los cambios" : "Crear empresa"}
       </button>

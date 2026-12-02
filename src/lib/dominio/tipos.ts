@@ -69,7 +69,7 @@ export interface Empresa {
   baja?: Date;
 }
 
-/** Lo que carga el administrador al crear o editar una empresa. */
+/** Lo que se carga al crear o editar una empresa. El jefe de taller la crea con solo el nombre; la facturación es del administrador. */
 export type DatosEmpresa = Pick<Empresa, "nombre" | "facturacion">;
 
 /** Cuenta de cliente asociada a una empresa (`clientes/{uid}`). */

@@ -129,7 +129,7 @@ export function PasoOrden({
   const hoy = fechaParaCampo(new Date());
   const { taller, acciones } = api;
   const empresas = activos(taller.empresas);
-  const crearEmpresas = api.puede("empresas");
+  const crearEmpresas = api.puede("crear-empresas");
   const fija = !!trafoInicial || (!!equipo && !equipo.faltaTrafo);
   const [base, setBase] = useState<ValoresOrden>(() => valoresOrdenDe(equipo, hoy, trafoInicial?.empresa ?? ""));
   const [orden, setOrden] = useState(base);

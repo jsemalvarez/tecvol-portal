@@ -121,6 +121,8 @@ export class PanelFirestore implements PanelRepositorio {
     const db = obtenerFirestore();
     // Las reglas solo dejan leer las cuentas a quien puede administrarlas: los demás ni las piden.
     const conCuentas = puede(rol, "cuentas");
+    // Los datos de facturación son del administrador: el resto del personal no los usa, así que no se cargan.
+    const conFacturacion = puede(rol, "empresas");
     const [empresas, trafos, ordenes, seguimientos, clientes, personal, avisos] = await guardar(() =>
       Promise.all([
         getDocs(collection(db, "empresas")),
@@ -199,7 +201,7 @@ export class PanelFirestore implements PanelRepositorio {
         .map((e) => ({
           id: e.id,
           nombre: texto(e.data().nombre) ?? e.id,
-          facturacion: leerFacturacion(e.data().facturacion),
+          facturacion: conFacturacion ? leerFacturacion(e.data().facturacion) : undefined,
           baja: fecha(e.data().baja),
         }))
         .sort((a, b) => a.nombre.localeCompare(b.nombre, "es")),

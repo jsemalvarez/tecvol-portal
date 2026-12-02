@@ -397,6 +397,7 @@ export function PaginaPanel({
           <Dialogo abierto={ventana?.tipo === "empresa"} titulo="Nueva empresa" onCerrar={cerrar}>
             {ventana?.tipo === "empresa" && (
               <FormularioEmpresa
+                conFacturacion={!!sesion && puede(sesion.rol, "empresas")}
                 acciones={acciones}
                 onGuardada={(empresa) => {
                   ventana.onCreada?.(empresa);
