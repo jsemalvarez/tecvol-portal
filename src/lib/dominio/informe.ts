@@ -131,6 +131,12 @@ export function informeParaGuardar(informe: Informe): Informe {
   return { inspeccion, aislamiento: sinVacios(informe.aislamiento), relacion };
 }
 
+/** Si el informe no tiene nada cargado: ni un ítem revisado, ni una medición, ni un comentario. */
+export function informeVacio(informe: Informe): boolean {
+  const { inspeccion, aislamiento, relacion } = informeParaGuardar(informe);
+  return !Object.keys(inspeccion).length && !Object.keys(aislamiento).length && relacion.every((punto) => !punto);
+}
+
 /** Lee un informe guardado, descartando lo que no tenga la forma esperada. */
 export function leerInforme(valor: unknown): Informe {
   const datos = (valor && typeof valor === "object" ? valor : {}) as Record<string, unknown>;

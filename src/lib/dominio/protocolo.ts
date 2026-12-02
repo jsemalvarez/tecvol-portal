@@ -396,6 +396,23 @@ export function valoresConPosiciones(valores: ValoresProtocolo, posiciones: Posi
   return nuevos;
 }
 
+/**
+ * Las lecturas de los ensayos: lo que se mide en el banco. El encabezado, los valores nominales y lo que trae la
+ * plantilla (los K, los tiempos, las firmas) vienen de la chapa al abrir el protocolo, así que no cuentan.
+ */
+const LECTURAS: readonly CeldaNumero[] = [
+  "C16", "D16", "E16", "F16", "G16",
+  "C17", "D17", "E17", "F17", "G17",
+  "C18", "D18", "E18", "F18", "G18",
+  "H20", "E21", "H21", "I21", "J21",
+  "C25", "D25", "E25", "F25", "H25", "I25", "J25", "C30", "D30", "E30",
+  "C35", "D35", "E35", "F35", "H35", "I35", "J35", "C41", "D41", "E41",
+  "D56", "D57", "D58",
+];
+
+/** Si ya se cargó alguna lectura de los ensayos: desde ahí, el transformador está en ensayos. */
+export const conLecturas = (celdas: Celdas) => LECTURAS.some((celda) => celdas[celda] !== undefined);
+
 /** Tiene lo que importa de los dos ensayos: dan las pérdidas totales y la Ucc a 75°. Las dos planillas las calculan igual. */
 export function protocoloCompleto(celdas: Celdas): boolean {
   const { F45, E38 } = calcularProtocolo(celdas);

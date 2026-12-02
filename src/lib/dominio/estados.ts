@@ -138,6 +138,14 @@ export function estadoDeEtapas(etapas: Partial<Record<EstadoReparacion, Date>>):
   return [...ESTADOS].reverse().find((e) => etapas[e]) ?? "ingresado";
 }
 
+/**
+ * Si la etapa puede tomar sola la fecha de hoy al cargar los datos de su paso (3, 5 y 6): todavía no tiene fecha y
+ * ninguna etapa posterior tiene. Así no se pisa lo que anotó el taller y las fechas siguen su orden.
+ */
+export function admiteFechaAutomatica(etapas: Partial<Record<EstadoReparacion, Date>>, etapa: EstadoReparacion): boolean {
+  return !etapas[etapa] && ESTADOS.slice(indiceEstado(etapa) + 1).every((e) => !etapas[e]);
+}
+
 /** La O.T. espera algo de la empresa: que apruebe el presupuesto o que retire el transformador. */
 export const esperaALaEmpresa = (estado: EstadoReparacion) => ["obligacion", "seguridad"].includes(DEFINICIONES[estado].forma);
 

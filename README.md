@@ -150,7 +150,10 @@ En `/panel` el personal (los dos roles):
   en el avance y no frena nada. Se bloquea solo lo que no se puede
   cargar: sin orden no hay transformador, sin transformador no hay lo demás; lo que simplemente va después avisa
   pero deja cargarlo. **La fecha de cada etapa se carga en su paso** y el estado pasa a ser la última etapa con
-  fecha. Para saltear una etapa se carga la fecha de la que sigue; para volver atrás se borra la fecha. Abajo, los PDF, el **recorrido** con la duración
+  fecha. Los pasos con datos la completan solos con la de hoy, si está vacía y ninguna etapa posterior tiene fecha:
+  el 3 y el 6 apenas se carga el informe o una lectura del protocolo (a la vista, se puede cambiar), y el 5 al guardar
+  sus datos, como la aprobación del paso 4. Los pasos 4 y 7 son solo fechas y se cargan a mano. Para saltear una etapa
+  se carga la fecha de la que sigue; para volver atrás se borra la fecha. Abajo, los PDF, el **recorrido** con la duración
   de cada etapa, las demás O.T. del transformador y la baja. `/panel/editar`, `/panel/informe` y
   `/panel/datos-taller` redirigen a su paso.
 - Carga el **protocolo de ensayo eléctrico** en el paso 6: es el Excel del taller (`referencias/taller/Giorno 315KVA.xlsx`)

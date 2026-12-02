@@ -1,8 +1,18 @@
 "use client";
 
 import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from "react";
-import { BOBINAS, MATERIALES_CONDUCTOR, NOMBRE_MATERIAL, type DatosTallerGuardados, type IdBobina, type MaterialConductor } from "@/lib/dominio/datos-taller";
-import { formatearFecha } from "@/lib/dominio/fechas";
+import {
+  BOBINAS,
+  datosTallerVacios,
+  MATERIALES_CONDUCTOR,
+  NOMBRE_MATERIAL,
+  type DatosTallerGuardados,
+  type IdBobina,
+  type MaterialConductor,
+} from "@/lib/dominio/datos-taller";
+import { admiteFechaAutomatica } from "@/lib/dominio/estados";
+import { fechaParaCampo, formatearFecha } from "@/lib/dominio/fechas";
+import { etapasConFechas } from "@/lib/dominio/pasos";
 import type { EquipoTaller } from "@/lib/dominio/tipos";
 import { nombreOrden } from "@/lib/dominio/trafo";
 import { leerValoresDatosTaller, valoresDeDatosTaller, type ErroresDatosTaller, type ValoresBobina, type ValoresDatosTaller } from "../datos-taller/valores";
@@ -20,6 +30,9 @@ export interface DatosTallerAnteriores {
  * El paso 5: los datos del taller de la reparación: cada bobina (material, medida del alambre, espiras y peso
  * del conductor), el aislamiento de prespan, las derivaciones y los materiales. Todo es opcional y se puede
  * guardar a medias; lo ve solo el personal. En un reingreso, se puede partir de la reparación anterior.
+ *
+ * El paso no tiene fecha propia: la reparación empieza con la aprobación del paso 4. Si no está anotada, al guardar
+ * datos queda aprobado hoy y la empresa pasa a ver «En reparación».
  */
 export function PasoReparacion({
   api,
@@ -90,11 +103,17 @@ export function PasoReparacion({
     setGuardando(true);
     try {
       await api.acciones.guardarDatosTaller(equipo.codigo, datos);
+      // Con datos de la reparación y sin la aprobación anotada, la reparación empieza hoy.
+      const empieza = !datosTallerVacios(datos) && admiteFechaAutomatica(equipo.etapas, "reparacion");
+      const anterior = empieza
+        ? await api.acciones.guardarEtapas(equipo, etapasConFechas(equipo.etapas, { reparacion: fechaParaCampo(new Date()) }))
+        : null;
       const nuevo = { actualizado: new Date(), por: api.email };
       setBase(valores);
       setUltimo(nuevo);
       onGuardado({ ...datos, ...nuevo });
-      api.avisar("Se guardó.");
+      if (anterior) api.avisar("Se guardó. La empresa ahora ve «En reparación»: en el paso 4 quedó aprobado hoy.", () => api.acciones.restaurar(anterior));
+      else api.avisar("Se guardó.");
       if (seguir) onSeguir();
     } catch (e) {
       setError(mensajeDeError(e));
@@ -119,6 +138,11 @@ export function PasoReparacion({
           {aprobado ? (
             <>
               La empresa ve <strong className="font-semibold">«En reparación»</strong> desde el {formatearFecha(aprobado)}, cuando se aprobó el presupuesto.
+            </>
+          ) : admiteFechaAutomatica(equipo.etapas, "reparacion") ? (
+            <>
+              Al guardar los datos de la reparación, la empresa lo ve <strong className="font-semibold">«En reparación»</strong> desde ese día, y en el
+              paso 4 queda como la fecha de la aprobación. Si se aprobó otro día, anótelo antes en el paso 4.
             </>
           ) : (
             <>

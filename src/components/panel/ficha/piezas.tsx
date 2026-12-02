@@ -4,7 +4,7 @@ import { createContext, useContext, useEffect, useState, type ReactNode } from "
 import { Candado, Desplegar, Flecha, Tilde } from "@/components/iconos";
 import { TornillosMarco } from "@/components/inicio/TornillosMarco";
 import { Senal } from "@/components/senal/Senal";
-import { DEFINICIONES, estadoDeEtapas, type EstadoReparacion } from "@/lib/dominio/estados";
+import { admiteFechaAutomatica, DEFINICIONES, ESTADOS, estadoDeEtapas, type EstadoReparacion } from "@/lib/dominio/estados";
 import { fechaParaCampo, formatearFecha } from "@/lib/dominio/fechas";
 import type { AccionItem, EstadoItem, IdItem } from "@/lib/dominio/informe";
 import { paraCotizar } from "@/lib/dominio/informe";
@@ -241,30 +241,62 @@ export function UltimoGuardado({ ultimo }: { ultimo: { actualizado: Date | null;
   );
 }
 
-/** Las fechas de las etapas que se cargan en un paso: lo escrito, sus errores y cómo guardarlas. */
-export function useFechasPaso(equipo: EquipoTaller, etapas: readonly EstadoReparacion[]) {
+/**
+ * Las fechas de las etapas que se cargan en un paso: lo escrito, sus errores y cómo guardarlas.
+ *
+ * Con `automatica`, esa etapa toma sola la fecha de hoy cuando se cargan los datos del paso (ver
+ * `useFechaAutomatica`), salvo que la persona haya escrito o borrado la fecha a mano.
+ */
+export function useFechasPaso(equipo: EquipoTaller, etapas: readonly EstadoReparacion[], automatica?: EstadoReparacion) {
   const hoy = fechaParaCampo(new Date());
   const guardadas: ValoresFechas = Object.fromEntries(etapas.map((e) => [e, equipo.etapas[e] ? fechaParaCampo(equipo.etapas[e]) : ""]));
   const clave = JSON.stringify(guardadas);
   const [valores, setValores] = useState(guardadas);
   const [errores, setErrores] = useState<ErroresFechas>({});
-  // Si cambiaron desde afuera (la ventana "Cambiar estado", deshacer), se muestra lo guardado.
+  // La persona escribió, borró o puso "Hoy" en la fecha automática: desde ahí manda lo que puso.
+  const [tocada, setTocada] = useState(false);
+  // La fecha automática está puesta por la app, no por la persona: se avisa debajo del campo.
+  const [completadaSola, setCompletadaSola] = useState(false);
+  // Si cambiaron desde afuera (al guardar, al deshacer), se muestra lo guardado.
   const [claveAnterior, setClaveAnterior] = useState(clave);
   if (clave !== claveAnterior) {
     setClaveAnterior(clave);
     setValores(guardadas);
     setErrores({});
+    setTocada(false);
+    setCompletadaSola(false);
   }
   const sucias = JSON.stringify(valores) !== clave;
+  const admite = !!automatica && !tocada && admiteFechaAutomatica(equipo.etapas, automatica);
 
   return {
     hoy,
     valores,
     errores,
     sucias,
+    completadaSola,
     cambiar(etapa: EstadoReparacion, valor: string) {
       setValores((v) => ({ ...v, [etapa]: valor }));
       setErrores((e) => ({ ...e, [etapa]: undefined }));
+      if (etapa === automatica) {
+        setTocada(true);
+        setCompletadaSola(false);
+      }
+    },
+    /**
+     * Sigue a los datos del paso: con datos nuevos, la fecha automática vacía toma la de hoy; si los datos se borran
+     * todos, se saca la que había puesto la app.
+     */
+    seguirDatos(conDatos: boolean, datosNuevos: boolean) {
+      if (!automatica) return;
+      if (conDatos && datosNuevos && admite && !valores[automatica]) {
+        setValores((v) => ({ ...v, [automatica]: hoy }));
+        setErrores((e) => ({ ...e, [automatica]: undefined }));
+        setCompletadaSola(true);
+      } else if (!conDatos && completadaSola) {
+        setValores((v) => ({ ...v, [automatica]: "" }));
+        setCompletadaSola(false);
+      }
     },
     /** Revisa las fechas y deja los errores a la vista. */
     revisar() {
@@ -272,19 +304,44 @@ export function useFechasPaso(equipo: EquipoTaller, etapas: readonly EstadoRepar
       setErrores(encontrados);
       return Object.keys(encontrados).length === 0;
     },
-    etapasNuevas: () => etapasConFechas(equipo.etapas, valores),
+    /**
+     * Las etapas con lo escrito. Con `conDatos`, si la fecha automática quedó vacía sin que nadie la tocara (un paso
+     * con datos de antes, que se guarda sin cambios), va la de hoy.
+     */
+    etapasNuevas: (conDatos = false) =>
+      etapasConFechas(equipo.etapas, conDatos && automatica && admite && !valores[automatica] ? { ...valores, [automatica]: hoy } : valores),
   };
 }
+
+/**
+ * En los pasos con datos (3 y 6), la fecha de su etapa se completa sola con la de hoy apenas se carga algo, a la vista:
+ * se puede cambiar antes de guardar. `conDatos`: el paso tiene algo cargado; `datosNuevos`: hay datos sin guardar.
+ */
+export function useFechaAutomatica(fechas: FechasPaso, conDatos: boolean, datosNuevos: boolean) {
+  useEffect(() => {
+    fechas.seguirDatos(conDatos, datosNuevos);
+    // Alcanza con lo que dicen los datos; `fechas` es otro objeto en cada render.
+  }, [conDatos, datosNuevos]);
+}
+
+const mismasEtapas = (a: Partial<Record<EstadoReparacion, Date>>, b: Partial<Record<EstadoReparacion, Date>>) =>
+  ESTADOS.every((e) => a[e]?.getTime() === b[e]?.getTime());
 
 export type FechasPaso = ReturnType<typeof useFechasPaso>;
 
 /**
  * Guarda las fechas de un paso, si cambiaron, y avisa qué ve ahora la empresa, con la opción de deshacer.
- * Con `principal`, si se sigue sin la fecha de esa etapa, avisa que para la empresa no cambió nada.
+ * Con `principal`, si se sigue sin la fecha de esa etapa, avisa que para la empresa no cambió nada. Con `conDatos`
+ * (el paso tiene algo cargado), la fecha automática que quedó vacía toma la de hoy.
  */
-export async function guardarFechas(api: ApiPanel, equipo: EquipoTaller, fechas: FechasPaso, { seguir, principal }: { seguir: boolean; principal?: EstadoReparacion }) {
-  const etapas = fechas.etapasNuevas();
-  if (!fechas.sucias) {
+export async function guardarFechas(
+  api: ApiPanel,
+  equipo: EquipoTaller,
+  fechas: FechasPaso,
+  { seguir, principal, conDatos = false }: { seguir: boolean; principal?: EstadoReparacion; conDatos?: boolean },
+) {
+  const etapas = fechas.etapasNuevas(conDatos);
+  if (mismasEtapas(etapas, equipo.etapas)) {
     const sinFecha = seguir && principal && !etapas[principal];
     api.avisar(sinFecha ? `Se guardó. Sin la fecha, la empresa sigue viendo «${DEFINICIONES[equipo.estado].rotulo}».` : "Se guardó.");
     return;
@@ -338,6 +395,9 @@ export function FilaFecha({ id, etapa, etiqueta, fechas }: { id: string; etapa: 
           </button>
         </div>
         <MensajeCampo id={`${campo}-error`} texto={error} />
+        {fechas.completadaSola && !error && (
+          <p className="mt-1.5 max-w-[18rem] text-[0.875rem] leading-snug text-grafito">Se completó sola con la de hoy, al cargar datos. Puede cambiarla.</p>
+        )}
       </div>
     </div>
   );

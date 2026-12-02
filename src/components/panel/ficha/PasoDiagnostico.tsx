@@ -9,6 +9,7 @@ import {
   MEDICIONES_AISLAMIENTO,
   NOMBRE_ACCION_ITEM,
   NOMBRE_ESTADO_ITEM,
+  informeVacio,
   type IdItem,
   type InformeGuardado,
 } from "@/lib/dominio/informe";
@@ -16,7 +17,7 @@ import { formatearNumero } from "@/lib/dominio/placa";
 import { MensajeCampo, mensajeDeError } from "../Dialogo";
 import { CampoTexto, Grupo, Pastillas } from "../equipo/campos";
 import { leerValoresInforme, valoresDeInforme, type ErroresInforme, type ValoresInforme } from "../informe/valores";
-import { Cotizacion, FilaFecha, guardarFechas, PiePaso, UltimoGuardado, useFechasPaso, useSucio, type PropsPaso } from "./piezas";
+import { Cotizacion, FilaFecha, guardarFechas, PiePaso, UltimoGuardado, useFechaAutomatica, useFechasPaso, useSucio, type PropsPaso } from "./piezas";
 
 const COLUMNAS_RELACION = "md:grid-cols-[6rem_repeat(3,minmax(0,6rem))_minmax(0,1fr)]";
 
@@ -30,7 +31,8 @@ const ETAPAS = ["diagnostico"] as const;
  * El paso 3: desde cuándo está en diagnóstico (lo ve la empresa) y el informe, en el orden de la planilla del
  * taller: inspección visual (cada ítem OK, Regular o Mal y, si no está bien, qué hacer), resistencia de
  * aislamiento y relación de transformación. Lo que hay que reparar o cambiar queda resumido para quien
- * cotiza. El informe lo ve solo el personal y se puede guardar a medias.
+ * cotiza. El informe lo ve solo el personal y se puede guardar a medias. Al cargarlo, la fecha del diagnóstico se
+ * completa sola con la de hoy, si no tiene.
  */
 export function PasoDiagnostico({
   api,
@@ -44,7 +46,7 @@ export function PasoDiagnostico({
   onGuardado: (informe: InformeGuardado) => void;
 }) {
   const id = useId();
-  const fechas = useFechasPaso(equipo, ETAPAS);
+  const fechas = useFechasPaso(equipo, ETAPAS, "diagnostico");
   const [base, setBase] = useState(() => valoresDeInforme(guardado));
   const [valores, setValores] = useState<ValoresInforme>(base);
   const [ultimo, setUltimo] = useState(guardado ? { actualizado: guardado.actualizado, por: guardado.por } : null);
@@ -58,6 +60,7 @@ export function PasoDiagnostico({
 
   const informeSucio = JSON.stringify(valores) !== JSON.stringify(base);
   useSucio(informeSucio || fechas.sucias, onSucio);
+  useFechaAutomatica(fechas, !informeVacio(leerValoresInforme(valores).informe), informeSucio);
 
   useEffect(() => {
     if (!intento) return;
@@ -111,7 +114,7 @@ export function PasoDiagnostico({
     setGuardando(true);
     try {
       await api.acciones.guardarInforme(equipo.codigo, informe);
-      await guardarFechas(api, equipo, fechas, { seguir, principal: "diagnostico" });
+      await guardarFechas(api, equipo, fechas, { seguir, principal: "diagnostico", conDatos: !informeVacio(informe) });
       const nuevo = { actualizado: new Date(), por: api.email };
       setBase(valores);
       setUltimo(nuevo);

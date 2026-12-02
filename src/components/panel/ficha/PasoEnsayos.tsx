@@ -5,6 +5,7 @@ import { formatearNumero, intensidadNominal } from "@/lib/dominio/placa";
 import {
   calcularProtocolo,
   celdasIniciales,
+  conLecturas,
   conNumeracion,
   leerValores,
   posicionesDeChapa,
@@ -18,7 +19,7 @@ import {
 } from "@/lib/dominio/protocolo";
 import { mensajeDeError } from "../Dialogo";
 import { Opciones } from "../equipo/campos";
-import { FilaFecha, guardarFechas, PiePaso, UltimoGuardado, useFechasPaso, useSucio, type PropsPaso } from "./piezas";
+import { FilaFecha, guardarFechas, PiePaso, UltimoGuardado, useFechaAutomatica, useFechasPaso, useSucio, type PropsPaso } from "./piezas";
 import { PlanillaProtocolo } from "./PlanillaProtocolo";
 
 const ETAPAS = ["ensayos"] as const;
@@ -40,7 +41,8 @@ function IntensidadesDeChapa({ equipo }: Pick<PropsPaso, "equipo">) {
 /**
  * El paso 6: desde cuándo está en ensayos (lo ve la empresa) y el protocolo de ensayo eléctrico, que es el Excel del
  * taller: las mismas celdas para completar y las mismas cuentas. Se puede guardar a medias; lo ve solo el personal,
- * hasta que se suba el PDF a los archivos de la orden.
+ * hasta que se suba el PDF a los archivos de la orden. Al cargar la primera lectura de los ensayos, la fecha se completa
+ * sola con la de hoy, si no tiene.
  */
 export function PasoEnsayos({
   api,
@@ -56,7 +58,7 @@ export function PasoEnsayos({
   onGuardado: (protocolo: ProtocoloGuardado) => void;
 }) {
   const id = useId();
-  const fechas = useFechasPaso(equipo, ETAPAS);
+  const fechas = useFechasPaso(equipo, ETAPAS, "ensayos");
   const [posiciones, setPosiciones] = useState<Posiciones>(guardado?.posiciones ?? posicionesDeChapa(equipo.placa));
   const [base, setBase] = useState(() => ({
     posiciones,
@@ -73,6 +75,7 @@ export function PasoEnsayos({
   const calculo = calcularProtocolo(celdas, posiciones);
   const sinGuardar = posiciones !== base.posiciones || JSON.stringify(valoresEnUso(valores, posiciones)) !== JSON.stringify(valoresEnUso(base.valores, base.posiciones));
   useSucio(sinGuardar || fechas.sucias, onSucio);
+  useFechaAutomatica(fechas, conLecturas(celdas), sinGuardar);
 
   function cambiar(celda: Celda, texto: string) {
     setValores((v) => ({ ...v, [celda]: texto }));
@@ -100,7 +103,7 @@ export function PasoEnsayos({
     setGuardando(true);
     try {
       await api.acciones.guardarProtocolo(equipo.codigo, celdas, posiciones);
-      await guardarFechas(api, equipo, fechas, { seguir, principal: "ensayos" });
+      await guardarFechas(api, equipo, fechas, { seguir, principal: "ensayos", conDatos: conLecturas(celdas) });
       const nuevo = { actualizado: new Date(), por: api.email };
       setBase({ posiciones, valores });
       setUltimo(nuevo);
