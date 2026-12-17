@@ -16,6 +16,7 @@ import {
   conTransformador,
   type ArchivoOrden,
   type CuentaCliente,
+  type CuentaComercial,
   type CuentaPersonal,
   type DatosEmpresa,
   type DatosOrden,
@@ -77,6 +78,10 @@ export interface AccionesPanel {
   editarCuenta(uid: string, empresa: string): Promise<void>;
   crearPersonal(email: string, rol: RolPersonal): Promise<CuentaPersonal>;
   editarPersonal(uid: string, rol: RolPersonal): Promise<void>;
+  crearComercial(nombre: string, email: string): Promise<CuentaComercial>;
+  editarComercial(uid: string, nombre: string): Promise<void>;
+  /** El comercial que consiguió el transformador, o ninguno con `undefined` (ver `PanelRepositorio.asignarComercial`). */
+  asignarComercial(trafo: string, comercial: string | undefined): Promise<void>;
   reenviarAcceso(email: string): Promise<void>;
   /** Baja lógica: el registro queda guardado y se puede reactivar. */
   darDeBaja(registro: Registro, id: string): Promise<void>;
@@ -262,6 +267,22 @@ export function usePanel() {
     async editarPersonal(uid, rol) {
       await (await obtenerPanel()).editarPersonal(uid, rol);
       actualizar((t) => ({ ...t, personal: t.personal.map((p) => (p.uid === uid ? { ...p, rol } : p)) }));
+    },
+    async crearComercial(nombre, email) {
+      const cuenta = await (await obtenerPanel()).crearComercial(nombre, email);
+      actualizar((t) => ({ ...t, comerciales: [...t.comerciales, cuenta].sort((a, b) => a.nombre.localeCompare(b.nombre, "es")) }));
+      return cuenta;
+    },
+    async editarComercial(uid, nombre) {
+      await (await obtenerPanel()).editarComercial(uid, nombre);
+      actualizar((t) => ({
+        ...t,
+        comerciales: t.comerciales.map((c) => (c.uid === uid ? { ...c, nombre } : c)).sort((a, b) => a.nombre.localeCompare(b.nombre, "es")),
+      }));
+    },
+    async asignarComercial(trafo, comercial) {
+      await (await obtenerPanel()).asignarComercial(trafo, comercial);
+      actualizar((t) => ({ ...t, transformadores: t.transformadores.map((x) => (x.id === trafo ? { ...x, comercial } : x)) }));
     },
     async reenviarAcceso(email) {
       await (await obtenerPanel()).reenviarAcceso(email);

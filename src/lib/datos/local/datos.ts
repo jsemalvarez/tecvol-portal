@@ -5,7 +5,16 @@ import type { InformeGuardado } from "@/lib/dominio/informe";
 import type { ProtocoloGuardado } from "@/lib/dominio/protocolo";
 import type { Placa } from "@/lib/dominio/placa";
 import type { Uso } from "@/lib/dominio/placa";
-import { conTransformador, type CuentaCliente, type CuentaPersonal, type Empresa, type EquipoTaller, type SeguimientoPublico, type Transformador } from "@/lib/dominio/tipos";
+import {
+  conTransformador,
+  type CuentaCliente,
+  type CuentaComercial,
+  type CuentaPersonal,
+  type Empresa,
+  type EquipoTaller,
+  type SeguimientoPublico,
+  type Transformador,
+} from "@/lib/dominio/tipos";
 import { migrarTransformadores, type OrdenAntigua } from "@/lib/dominio/trafo";
 
 /**
@@ -247,6 +256,15 @@ const ORDENES: Record<string, OrdenDePrueba> = {
 /** Los transformadores de prueba dados de baja, por N.º de trafo. */
 const BAJAS: Record<string, Date> = { "PRUEBA-2000-05": new Date("2024-03-10T12:00:00-03:00") };
 
+/** Un perfil comercial de prueba, que ingresa con su cuenta y ve los transformadores que consiguió. */
+export const COMERCIALES: CuentaComercial[] = [{ uid: "local-comercial", nombre: "Comercial de Prueba", email: "comercial@prueba.tecvol.test" }];
+
+/**
+ * Los transformadores de prueba que consiguió el comercial, por N.º de trafo: uno en reparación que ya pasó
+ * antes por el taller, uno con el presupuesto listo, uno en diagnóstico de otra empresa y uno entregado.
+ */
+const DEL_COMERCIAL = new Set(["PRUEBA-3150-21", "PRUEBA-5000-17", "PRUEBA-6300-22", "PRUEBA-3150-08"]);
+
 /** Datos del taller de la reparación anterior de Barrio Norte: un reingreso puede copiarlos. */
 const DATOS_TALLER_BARRIO_NORTE: DatosTallerGuardados = {
   alta: { material: "cobre", medida: "1,25 mm", espiras: 1650, peso: 62 },
@@ -285,6 +303,8 @@ export interface DatosLocales {
   cuentas: CuentaCliente[];
   /** Cuentas del personal. Los datos guardados antes de que hubiera roles no la tienen: `leerDatos` la completa. */
   personal: CuentaPersonal[];
+  /** Perfiles comerciales. Los datos guardados antes de que existieran no los tienen: `leerDatos` los completa. */
+  comerciales: CuentaComercial[];
   /** Informes de diagnóstico por código. Falta en los datos guardados antes de que existieran. */
   informes?: Record<string, InformeGuardado>;
   /** Datos del taller por código. Falta en los datos guardados antes de que existieran. */
@@ -309,7 +329,11 @@ function semilla(): DatosLocales {
     [],
     idsDePrueba(),
   );
-  const trafos = transformadores.map((t) => (BAJAS[t.numero] ? { ...t, baja: BAJAS[t.numero] } : t));
+  const trafos = transformadores.map((t) => ({
+    ...t,
+    ...(BAJAS[t.numero] ? { baja: BAJAS[t.numero] } : {}),
+    ...(DEL_COMERCIAL.has(t.numero) ? { comercial: COMERCIALES[0].uid } : {}),
+  }));
   return {
     empresas: EMPRESAS.map((e) => ({ ...e })),
     transformadores: trafos,
@@ -327,6 +351,7 @@ function semilla(): DatosLocales {
     ),
     cuentas: CUENTAS.map((c) => ({ ...c })),
     personal: PERSONAL.map((p) => ({ ...p })),
+    comerciales: COMERCIALES.map((c) => ({ ...c })),
     datosTaller: { C8WP3JZT: { ...DATOS_TALLER_BARRIO_NORTE } },
     version: VERSION,
   };
@@ -354,7 +379,7 @@ export function leerDatos(): DatosLocales {
     const valor = window.localStorage.getItem(CLAVE_ALMACEN);
     if (valor) {
       const datos = JSON.parse(valor, (_, v) => (typeof v === "string" && ES_FECHA.test(v) ? new Date(v) : v)) as Partial<DatosLocales> &
-        Omit<DatosLocales, "personal" | "transformadores">;
+        Omit<DatosLocales, "personal" | "transformadores" | "comerciales">;
       // Los guardados antes de que existieran los transformadores los reciben ahora, como en Firestore.
       const existentes = datos.transformadores ?? [];
       const { transformadores: nuevos, asignados } = migrarTransformadores(
@@ -374,7 +399,14 @@ export function leerDatos(): DatosLocales {
         })),
         transformadores,
       );
-      const leidos = { ...datos, transformadores, equipos, personal: datos.personal ?? PERSONAL.map((p) => ({ ...p })), version: VERSION };
+      const leidos = {
+        ...datos,
+        transformadores,
+        equipos,
+        personal: datos.personal ?? PERSONAL.map((p) => ({ ...p })),
+        comerciales: datos.comerciales ?? COMERCIALES.map((c) => ({ ...c })),
+        version: VERSION,
+      };
       if (nuevos.length || anteriores) guardarDatos(leidos);
       return leidos;
     }

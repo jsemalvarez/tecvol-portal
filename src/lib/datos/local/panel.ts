@@ -11,6 +11,7 @@ import {
   conTransformador,
   type ArchivoOrden,
   type CuentaCliente,
+  type CuentaComercial,
   type CuentaPersonal,
   type DatosEmpresa,
   type DatosOrden,
@@ -35,14 +36,21 @@ import { conTransformadores, esperar, guardarDatos, leerDatos } from "./datos";
 export class PanelLocal implements PanelRepositorio {
   async obtenerTaller(rol: RolPersonal): Promise<Taller> {
     await esperar(500);
-    const { empresas: todas, transformadores, equipos, cuentas, personal, avisos } = leerDatos();
+    const { empresas: todas, transformadores, equipos, cuentas, personal, comerciales, avisos } = leerDatos();
     const limites = leerLimites(avisos);
     // Como en Firestore, la facturación solo la carga quien administra las empresas.
     const empresas = puede(rol, "empresas") ? todas : todas.map((e) => ({ ...e, facturacion: undefined }));
     // Como en Firestore, las cuentas solo las ve quien puede administrarlas.
-    return puede(rol, "cuentas")
-      ? { empresas, transformadores, equipos, cuentas, personal, avisos: limites }
-      : { empresas, transformadores, equipos, cuentas: [], personal: [], avisos: limites };
+    const conCuentas = puede(rol, "cuentas");
+    return {
+      empresas,
+      transformadores,
+      equipos,
+      cuentas: conCuentas ? cuentas : [],
+      personal: conCuentas ? personal : [],
+      comerciales: puede(rol, "comerciales") ? [...comerciales].sort((a, b) => a.nombre.localeCompare(b.nombre, "es")) : [],
+      avisos: limites,
+    };
   }
 
   async guardarAvisos(limites: LimitesAvisos): Promise<void> {
@@ -259,6 +267,31 @@ export class PanelLocal implements PanelRepositorio {
     guardarDatos(datos);
   }
 
+  async crearComercial(nombre: string, email: string): Promise<CuentaComercial> {
+    await esperar(600);
+    const datos = leerDatos();
+    if (emailEnUso(datos, email)) throw new ErrorDePanel("email-en-uso");
+    const cuenta = { uid: `local-${crypto.randomUUID()}`, nombre, email };
+    datos.comerciales.push(cuenta);
+    guardarDatos(datos);
+    console.info("[modo local] Cuenta comercial registrada (no se envía el email):", email);
+    return cuenta;
+  }
+
+  async editarComercial(uid: string, nombre: string): Promise<void> {
+    await esperar(350);
+    const datos = leerDatos();
+    datos.comerciales = datos.comerciales.map((c) => (c.uid === uid ? { ...c, nombre } : c));
+    guardarDatos(datos);
+  }
+
+  async asignarComercial(id: string, comercial: string | undefined): Promise<void> {
+    await esperar(350);
+    const datos = leerDatos();
+    datos.transformadores = datos.transformadores.map((t) => (t.id === id ? { ...t, comercial } : t));
+    guardarDatos(datos);
+  }
+
   async reenviarAcceso(email: string): Promise<void> {
     await esperar(500);
     console.info("[modo local] Email para elegir la contraseña (no se envía):", email);
@@ -270,4 +303,5 @@ export class PanelLocal implements PanelRepositorio {
   }
 }
 
-const emailEnUso = (datos: Pick<Taller, "cuentas" | "personal">, email: string) => [...datos.cuentas, ...datos.personal].some((c) => c.email === email);
+const emailEnUso = (datos: Pick<Taller, "cuentas" | "personal" | "comerciales">, email: string) =>
+  [...datos.cuentas, ...datos.personal, ...datos.comerciales].some((c) => c.email === email);

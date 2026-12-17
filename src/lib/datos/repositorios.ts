@@ -7,6 +7,7 @@ import type {
   ArchivoOrden,
   ConsultaNueva,
   CuentaCliente,
+  CuentaComercial,
   CuentaPersonal,
   DatosEmpresa,
   DatosOrden,
@@ -14,6 +15,7 @@ import type {
   Empresa,
   EquipoTaller,
   PortalCliente,
+  PortalComercial,
   Registro,
   RolPersonal,
   SeguimientoPublico,
@@ -57,10 +59,19 @@ export interface PortalRepositorio {
   enlaceArchivo(codigo: string, id: string): Promise<string>;
 }
 
+export interface ComercialRepositorio {
+  /**
+   * Nombre y transformadores de una cuenta comercial: solo los que le asignó el administrador, sin los dados
+   * de baja, cada uno con el estado de sus O.T. `null` si la cuenta no tiene un perfil comercial activo.
+   */
+  obtenerComercial(uid: string): Promise<PortalComercial | null>;
+}
+
 export interface PanelRepositorio {
   /**
    * Empresas, transformadores y órdenes, también los dados de baja. Solo para el personal. Las cuentas de
-   * clientes y del personal vienen solo si el rol puede administrarlas; si no, las listas quedan vacías.
+   * clientes, del personal y de los comerciales vienen solo si el rol puede administrarlas; si no, las listas
+   * quedan vacías.
    * Las órdenes cargadas antes de que existieran los transformadores reciben uno acá, una sola vez (ver
    * `migrarTransformadores`).
    */
@@ -124,6 +135,15 @@ export interface PanelRepositorio {
   /** Como `crearCuenta`, pero la cuenta entra al panel con el rol elegido. */
   crearPersonal(email: string, rol: RolPersonal): Promise<CuentaPersonal>;
   editarPersonal(uid: string, rol: RolPersonal): Promise<void>;
+  /** Como `crearCuenta`, pero la cuenta entra a la lista de sus transformadores, con el nombre del comercial. */
+  crearComercial(nombre: string, email: string): Promise<CuentaComercial>;
+  /** Cambia el nombre con el que se lo elige. El email no se cambia desde la app. */
+  editarComercial(uid: string, nombre: string): Promise<void>;
+  /**
+   * Elige el comercial que consiguió el transformador, o ninguno con `undefined`. Desde ahí el comercial ve el
+   * transformador y el estado de todas sus O.T., también las de antes. Solo el administrador.
+   */
+  asignarComercial(id: string, comercial: string | undefined): Promise<void>;
   /** Envía otra vez el email para elegir la contraseña, por si el anterior venció. El enlace anterior deja de servir. */
   reenviarAcceso(email: string): Promise<void>;
   /**
@@ -254,6 +274,26 @@ let portal: Promise<PortalRepositorio> | null = null;
 export function obtenerPortal(): Promise<PortalRepositorio> {
   portal ??= cargarPortal();
   return portal;
+}
+
+let comercial: Promise<ComercialRepositorio> | null = null;
+
+/** Los datos de la lista del comercial, solo para quien ingresó con una cuenta comercial. */
+export function obtenerComercial(): Promise<ComercialRepositorio> {
+  comercial ??= cargarComercial();
+  return comercial;
+}
+
+async function cargarComercial(): Promise<ComercialRepositorio> {
+  if (modoDatos === "firebase") {
+    const { ComercialFirestore } = await import("./firebase/comercial");
+    return new ComercialFirestore();
+  }
+  if (modoDatos === "local") {
+    const { ComercialLocal } = await import("./local/comercial");
+    return new ComercialLocal();
+  }
+  throw new ServicioNoConfiguradoError();
 }
 
 let panel: Promise<PanelRepositorio> | null = null;

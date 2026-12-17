@@ -26,8 +26,15 @@ const MENSAJES: Record<MotivoErrorDeIngreso, string> = {
 
 const EMAIL_VALIDO = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
 
+/** A dónde va cada cuenta al ingresar: el personal al panel, el comercial a sus transformadores y el cliente al portal. */
 export function destinoDe(rol: Rol) {
-  return esPersonal(rol) ? "/panel" : "/portal";
+  if (esPersonal(rol)) return "/panel";
+  return rol === "comercial" ? "/comercial" : "/portal";
+}
+
+function textoIrA(rol: Rol) {
+  if (esPersonal(rol)) return "Ir al panel";
+  return rol === "comercial" ? "Ir a sus transformadores" : "Ir al portal";
 }
 
 function mensajeDe(error: unknown) {
@@ -171,7 +178,7 @@ export function FormularioIngreso({ modoInicial = "ingreso" }: { modoInicial?: "
         </p>
         <div className="flex flex-wrap items-center gap-4">
           <Link href={destinoDe(sesion.rol)} className="placa">
-            {esPersonal(sesion.rol) ? "Ir al panel" : "Ir al portal"}
+            {textoIrA(sesion.rol)}
             <Flecha />
           </Link>
           <button type="button" onClick={salir} className="placa-secundaria">

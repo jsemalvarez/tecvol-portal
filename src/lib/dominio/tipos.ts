@@ -7,7 +7,7 @@ import type { Rol, RolPersonal } from "./roles";
 export type { Rol, RolPersonal } from "./roles";
 
 /** Lo que se puede dar de baja en el panel. La baja es lógica: queda guardado con la fecha y se puede reactivar. */
-export type Registro = "equipo" | "transformador" | "empresa" | "cuenta" | "personal";
+export type Registro = "equipo" | "transformador" | "empresa" | "cuenta" | "personal" | "comercial";
 
 /**
  * Documento público `seguimiento/{codigo}`: solo lo que puede ver cualquiera
@@ -91,6 +91,19 @@ export interface CuentaPersonal {
 }
 
 /**
+ * Perfil comercial (`comerciales/{uid}`): alguien de afuera de Tecvol que le consigue transformadores al taller.
+ * Entra con su cuenta y ve solo los transformadores que el administrador le asignó, con su estado.
+ */
+export interface CuentaComercial {
+  uid: string;
+  /** Cómo lo ve el administrador al elegirlo en un transformador, p. ej. "Juan Pérez". */
+  nombre: string;
+  email: string;
+  /** Fecha de baja: la cuenta ya no puede ingresar. Sus transformadores lo siguen nombrando. */
+  baja?: Date;
+}
+
+/**
  * Un transformador (`transformadores/{id}`): la máquina, que pasa por el taller una o más veces, cada vez
  * con una orden de trabajo. Es siempre del mismo cliente: no se vende ni pasa de una empresa a otra.
  */
@@ -118,6 +131,11 @@ export interface Transformador {
   equipo: string;
   uso?: Uso;
   placa?: Placa;
+  /**
+   * El UID del comercial que lo consiguió, si lo trajo uno (ver `CuentaComercial`). Lo elige solo el
+   * administrador, desde la ficha del transformador, con `asignarComercial`.
+   */
+  comercial?: string;
   /** Fecha de baja: se destruyó o el cliente ya no lo tiene. Sus órdenes quedan y su N.º T queda libre. */
   baja?: Date;
 }
@@ -132,7 +150,7 @@ export interface CambioT {
  * Lo que se carga de un transformador. El cliente se elige al darlo de alta y no cambia; los N.º T de antes
  * los anota el repositorio.
  */
-export type DatosTransformador = Omit<Transformador, "id" | "empresa" | "baja" | "cambiosT">;
+export type DatosTransformador = Omit<Transformador, "id" | "empresa" | "baja" | "cambiosT" | "comercial">;
 
 /**
  * Datos de una orden de trabajo que carga el personal. Lo del transformador (cliente, números y chapa)
@@ -207,6 +225,8 @@ export interface Taller {
   equipos: EquipoTaller[];
   cuentas: CuentaCliente[];
   personal: CuentaPersonal[];
+  /** Los perfiles comerciales: solo los lee quien puede administrarlos; si no, la lista queda vacía. */
+  comerciales: CuentaComercial[];
   /** Días que puede llevar un equipo antes de que el panel avise (ver `demorasDe`). */
   avisos: LimitesAvisos;
 }
@@ -224,10 +244,37 @@ export function conBaja<T extends Omit<Taller, "avisos">>(taller: T, registro: R
       return { ...taller, cuentas: taller.cuentas.map((c) => (c.uid === id ? { ...c, baja } : c)) };
     case "personal":
       return { ...taller, personal: taller.personal.map((p) => (p.uid === id ? { ...p, baja } : p)) };
+    case "comercial":
+      return { ...taller, comerciales: taller.comerciales.map((c) => (c.uid === id ? { ...c, baja } : c)) };
   }
 }
 
 export const activos = <T extends { baja?: Date }>(registros: T[]) => registros.filter((r) => !r.baja);
+
+/**
+ * Un transformador como lo ve su comercial: los números, la empresa, la descripción y el estado de cada vez que
+ * pasó por el taller. Nada de las O.T. (motivo, PDF, informes) ni de la empresa más que su nombre.
+ */
+export interface TrafoComercial {
+  id: string;
+  /** N.º de trafo, el de fábrica, o uno temporal (`provisorio`). */
+  numero: string;
+  provisorio?: boolean;
+  /** El N.º T que le puso la empresa, si tiene. */
+  numeroT?: string;
+  /** El nombre de la empresa dueña. */
+  empresa: string;
+  /** Descripción armada con la chapa, la misma de la consulta pública. */
+  equipo: string;
+  /** El seguimiento de cada O.T. que tuvo, de la más nueva a la más vieja. Vacío si todavía no ingresó. */
+  ordenes: SeguimientoPublico[];
+}
+
+/** Lo que ve una cuenta comercial: su nombre y los transformadores que consiguió. */
+export interface PortalComercial {
+  nombre: string;
+  trafos: TrafoComercial[];
+}
 
 /** Consulta de un cliente potencial desde la página pública. */
 export interface ConsultaNueva {

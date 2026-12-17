@@ -8,6 +8,10 @@ service cloud.firestore {
     //   - administrador: todo (equipos, bajas, empresas, cuentas de clientes y del personal).
     //   - jefe-taller: registra equipos y los actualiza (datos, estado e informe), y da de baja transformadores.
     //     Crea empresas con solo el nombre. No da de baja O.T. ni toca los datos de facturación.
+    // Comercial: alguien de afuera de Tecvol que le consigue transformadores al taller. Tiene un documento en
+    // comerciales/{uid} sin baja, y solo lee los transformadores que el administrador le asignó (`comercial`
+    // con su UID) y el seguimiento de sus O.T. (que llevan una copia de `comercial`). Nada más: ni órdenes, ni
+    // informes, ni empresas (el nombre de la empresa va copiado en el transformador, `nombreEmpresa`).
     // Mismos permisos que src/lib/dominio/roles.ts: si cambia uno, cambia el otro.
     // Nada se borra (delete: false en todo): las bajas son lógicas, con el campo `baja` (timestamp).
 
@@ -43,6 +47,19 @@ service cloud.firestore {
         && get(/databases/$(database)/documents/clientes/$(request.auth.uid)).data.empresa == empresa;
     }
 
+    // Cuenta comercial activa (comerciales/{uid} sin baja).
+    function esComercial() {
+      return request.auth != null
+        && exists(/databases/$(database)/documents/comerciales/$(request.auth.uid))
+        && activo(get(/databases/$(database)/documents/comerciales/$(request.auth.uid)).data);
+    }
+
+    // Un transformador o un seguimiento que el administrador le asignó a la cuenta comercial que lee. Escrito
+    // así (sin `get`) para que valga en una consulta con `where('comercial', '==', uid)`.
+    function esComercialDe(d) {
+      return esComercial() && d.comercial == request.auth.uid;
+    }
+
     // ---- Validaciones ----
 
     function textoHasta(valor, largo) {
@@ -60,6 +77,30 @@ service cloud.firestore {
     // Cambia la baja. En las O.T., solo un administrador la pone o la saca.
     function cambiaLaBaja() {
       return request.resource.data.diff(resource.data).affectedKeys().hasAny(['baja']);
+    }
+
+    // Cambia el comercial (o lo que va copiado con él). Solo el administrador lo elige.
+    function cambiaElComercial() {
+      return request.resource.data.diff(resource.data).affectedKeys().hasAny(['comercial', 'nombreEmpresa', 'trafo']);
+    }
+
+    // El comercial de un transformador: su UID y el nombre de la empresa copiado, los dos opcionales.
+    function comercialDelTrafoValido(d) {
+      return opcionalHasta(d, 'comercial', 128) && opcionalHasta(d, 'nombreEmpresa', 120);
+    }
+
+    // Al crear el seguimiento de una O.T., el comercial (si va) es el de su transformador: el jefe de taller lo
+    // copia, no lo elige. `getAfter`: el transformador puede darse de alta en el mismo lote.
+    function comercialCopiado(d) {
+      return !('comercial' in d)
+        || (textoHasta(d.trafo, 128)
+          && getAfter(/databases/$(database)/documents/transformadores/$(d.trafo)).data.get('comercial', null) == d.comercial);
+    }
+
+    function comercialValido(d) {
+      return textoHasta(d.nombre, 120)
+        && textoHasta(d.email, 160)
+        && bajaValida(d);
     }
 
     // Lo que escribe el panel: un estado de la lista y la descripción del equipo.
@@ -128,11 +169,15 @@ service cloud.firestore {
 
     // Seguimiento público: cualquiera lee un código conocido, salvo que esté dado de baja; solo el
     // personal recorre la colección. Los dos roles registran y actualizan; solo el administrador da de baja.
+    // Si el transformador lo consiguió un comercial, lleva su UID (`comercial`) y el transformador (`trafo`):
+    // el comercial recorre solo esos. Los copia el administrador al elegirlo, y el panel en cada O.T. nueva.
     match /seguimiento/{codigo} {
       allow get: if resource == null || activo(resource.data) || esPersonal();
-      allow list: if esPersonal();
-      allow create: if esPersonal() && seguimientoValido(request.resource.data) && activo(request.resource.data);
-      allow update: if esPersonal() && seguimientoValido(request.resource.data) && (esAdministrador() || !cambiaLaBaja());
+      allow list: if esPersonal() || esComercialDe(resource.data);
+      allow create: if esPersonal() && seguimientoValido(request.resource.data) && activo(request.resource.data)
+        && comercialCopiado(request.resource.data);
+      allow update: if esPersonal() && seguimientoValido(request.resource.data)
+        && (esAdministrador() || (!cambiaLaBaja() && !cambiaElComercial()));
       allow delete: if false;
     }
 
@@ -151,6 +196,16 @@ service cloud.firestore {
       allow list: if esAdministrador();
       allow create: if esAdministrador() && personalValido(request.resource.data) && activo(request.resource.data);
       allow update: if esAdministrador() && request.auth.uid != uid && personalValido(request.resource.data);
+      allow delete: if false;
+    }
+
+    // Perfiles comerciales: el nombre, el email y la baja. Cada comercial lee el suyo (así la app sabe que es
+    // comercial, o que está dado de baja); el administrador los lista y los maneja.
+    match /comerciales/{uid} {
+      allow get: if (request.auth != null && request.auth.uid == uid) || esAdministrador();
+      allow list: if esAdministrador();
+      allow create: if esAdministrador() && comercialValido(request.resource.data) && activo(request.resource.data);
+      allow update: if esAdministrador() && comercialValido(request.resource.data);
       allow delete: if false;
     }
 
@@ -175,12 +230,15 @@ service cloud.firestore {
       allow delete: if false;
     }
 
-    // Cada transformador: su cliente, su N.º de trafo, su N.º T y su chapa. Solo el personal; el portal del
-    // cliente lee el N.º de trafo copiado en cada orden. Los dos roles lo dan de baja (destruido) y lo reactivan.
+    // Cada transformador: su cliente, su N.º de trafo, su N.º T y su chapa. El personal; el portal del cliente
+    // lee el N.º de trafo copiado en cada orden. Los dos roles lo dan de baja (destruido) y lo reactivan. El
+    // comercial que lo consiguió lo lee; lo elige solo el administrador (`comercial` y `nombreEmpresa`).
     match /transformadores/{id} {
-      allow read: if esPersonal();
-      allow create: if esPersonal() && activo(request.resource.data) && textoHasta(request.resource.data.numero, 60);
-      allow update: if esPersonal() && bajaValida(request.resource.data);
+      allow read: if esPersonal() || esComercialDe(resource.data);
+      allow create: if esPersonal() && activo(request.resource.data) && textoHasta(request.resource.data.numero, 60)
+        && !('comercial' in request.resource.data) && !('nombreEmpresa' in request.resource.data);
+      allow update: if esPersonal() && bajaValida(request.resource.data) && comercialDelTrafoValido(request.resource.data)
+        && (esAdministrador() || !cambiaElComercial());
       allow delete: if false;
     }
 

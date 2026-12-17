@@ -13,11 +13,11 @@ npm run dev
 ```
 
 Sin variables de Firebase, en desarrollo la app usa **datos locales de prueba** (`src/lib/datos/local`): dos
-empresas ficticias con sus equipos, y una cuenta por rol: administrador, jefe de taller y cliente (en
+empresas ficticias con sus equipos, y una cuenta por rol: administrador, jefe de taller, cliente y comercial (en
 `/ingresar`; están en `src/lib/datos/local/autenticacion.ts`). Los códigos para probar la consulta aparecen en el pie del inicio.
 Lo que se cambia en el panel se guarda en el navegador, así la consulta
 y el portal muestran los mismos cambios; el panel tiene un enlace para volver a los datos de prueba. Las
-cuentas que se crean en el panel (de clientes o del personal) no reciben email: entran con la contraseña común de
+cuentas que se crean en el panel (de clientes, del personal o comerciales) no reciben email: entran con la contraseña común de
 `CLAVE_CUENTAS_NUEVAS` (`src/lib/datos/local/datos.ts`), que el panel y `/ingresar` muestran. En
 producción sin Firebase, la consulta y el ingreso muestran que el servicio no está habilitado, salvo que
 `NEXT_PUBLIC_DATOS_DE_PRUEBA=true` pida los datos de prueba para publicar una demo.
@@ -57,7 +57,7 @@ El código de seguimiento se genera con `generarCodigo()` en `src/lib/dominio/co
 **Correo electrónico/contraseña** (Authentication → Método de acceso). La app no ofrece registro público: las
 cuentas las crea un administrador desde el panel (ver más abajo).
 
-Después de ingresar, el cliente va a `/portal` y el personal a `/panel`. El enlace "¿Olvidó su contraseña?"
+Después de ingresar, el cliente va a `/portal`, el personal a `/panel` y el comercial a `/comercial`. El enlace "¿Olvidó su contraseña?"
 envía el email de Firebase para elegir una nueva.
 
 **Enlace para elegir la contraseña.** Vence en poco tiempo y cada email nuevo anula el anterior; Firebase no
@@ -76,10 +76,19 @@ Es personal quien tenga un documento en `personal/{uid}` (el UID de su usuario d
 
 | Rol (`rol`) | Puede |
 |---|---|
-| `administrador` | Todo: equipos (alta, edición, estado, informe, baja), transformadores (alta, edición, baja), empresas, cuentas de clientes y cuentas del personal |
+| `administrador` | Todo: equipos (alta, edición, estado, informe, baja), transformadores (alta, edición, baja y su comercial), empresas, cuentas de clientes, comerciales y cuentas del personal |
 | `jefe-taller` | Registrar equipos y actualizarlos (datos, estado e informe), dar de baja transformadores y crear empresas con solo el nombre. No da de baja O.T. ni entra a "Empresas y cuentas": no ve ni cambia los datos de facturación, ni maneja cuentas |
 
 Las cuentas de clientes solo leen los equipos de su empresa, en el portal.
+
+**Comerciales.** Un comercial es una persona de afuera del taller que consigue transformadores y quiere
+seguirlos. No es personal: tiene un documento en `comerciales/{uid}` (`nombre`, `email`, `creada` y `baja`) y
+entra a `/comercial`, donde ve solo los transformadores que el administrador le asignó: el trafo, su empresa, el
+estado de la O.T. más nueva con la fecha de cada etapa, y las veces que pasó antes por el taller. No ve el N.º
+de O.T., el compromiso, los PDF, los informes ni los datos de facturación, y no cambia nada. Para eso el
+comercial va copiado: el transformador lleva `comercial` (su UID) y `nombreEmpresa`, y cada
+`seguimiento/{codigo}` de ese trafo lleva `comercial` y `trafo`; así las reglas le dejan leer esos documentos y
+nada de `ordenes` ni de `empresas`.
 
 **El primer administrador se crea a mano** en la consola: el usuario en Authentication → Usuarios → Agregar
 usuario, y en Firestore el documento `personal/{UID}` con `rol: "administrador"` y `email`. Desde ahí, ese
@@ -191,11 +200,16 @@ Solo el administrador:
   Firebase para elegir la suya.
 - En `/panel/personal`, **crea cuentas del personal** con su rol, les cambia el rol o las da de baja. Su
   propia cuenta no la puede tocar, para no quedarse sin acceso por error.
+- En `/panel/comerciales`, **crea comerciales** (nombre y email; reciben el email para elegir la contraseña),
+  les cambia el nombre, reenvía el email de acceso, los da de baja o los reactiva. En la ficha de cada
+  transformador, la sección **Comercial** elige quién lo consiguió (o ninguno): el panel copia el comercial
+  al transformador y a sus O.T., y las O.T. nuevas de ese trafo lo copian solas. Si se renombra la empresa,
+  el nombre copiado en sus transformadores con comercial se actualiza en el mismo guardado.
 
 Para que el alta de cuentas funcione, Firebase tiene que permitir crear cuentas desde la app: en Authentication
 → Configuración → Acciones del usuario, dejar marcada **Habilitar la creación (registro)**. Es gratis. La app
 no muestra registro público, pero esa opción también permitiría crear una cuenta a quien use la API
-directamente: esa cuenta no tendría empresa ni sería personal, así que no vería datos.
+directamente: esa cuenta no tendría empresa ni sería personal ni comercial, así que no vería datos.
 
 ### Colecciones del portal y del panel
 
@@ -204,6 +218,8 @@ directamente: esa cuenta no tendría empresa ni sería personal, así que no ver
 | `personal/{uid}` | El administrador; cada uno, el suyo | El administrador (no el suyo) | `rol`, `email` y `baja` (opcional) |
 | `empresas/{id}` | El personal; cada cliente, la suya | El administrador; el jefe de taller solo la crea, con `nombre` y `creada` | `nombre`: como lo ve el cliente en su portal; `facturacion` (razón social, CUIT, domicilio, teléfonos, inicio de actividades); `creada`; `baja` |
 | `clientes/{uid}` | El administrador; cada cliente, la suya | El administrador | `empresa` (el ID de `empresas`), `email` y `baja` |
+| `comerciales/{uid}` | El administrador; cada comercial, el suyo | El administrador | `nombre`, `email`, `creada` y `baja` |
+| `transformadores/{id}` | El personal; cada comercial, los suyos | El personal; solo el administrador cambia `comercial` y `nombreEmpresa` | `empresa`, `numero`, `numeroT`, chapa…, `comercial` (UID) y `nombreEmpresa` (la copia que lee el comercial), y `baja` |
 | `ordenes/{codigo}` | El personal; cada cliente, las de su empresa | El personal | `empresa`, `trafo`, `referencia`, `serie`, `numeroOrden`, `numeroOrdenTemporal`, `numeroTIngreso` (antes `numeroTrafo`), `compromiso`, chapa, `archivos` (los PDF, ver abajo)… y `baja` |
 | `informes/{codigo}` | El personal | El personal | Informe de diagnóstico |
 | `datosTaller/{codigo}` | El personal | El personal | Datos del taller: bobinado (alambre, espiras, peso), prespan, derivaciones y materiales |
@@ -211,9 +227,11 @@ directamente: esa cuenta no tendría empresa ni sería personal, así que no ver
 | `ajustes/avisos` | El personal | El administrador | `ingreso` y `aprobacion`: días (enteros, de 1 a 365) antes del aviso de demora |
 
 El estado y las etapas viven solo en `seguimiento/{codigo}`: el panel lo escribe y el portal y la consulta
-pública lo leen. Solo el personal recorre `seguimiento` entera; las reglas validan que el estado sea uno de
-la lista. En `seguimiento` y `ordenes`, solo el administrador pone o saca `baja`; en `transformadores`, los
-dos roles.
+pública lo leen. Solo el personal recorre `seguimiento` entera (el comercial, solo los documentos con su
+`comercial`); las reglas validan que el estado sea uno de la lista. En `seguimiento` y `ordenes`, solo el
+administrador pone o saca `baja`; en `transformadores`, los dos roles. En `seguimiento`, solo el administrador
+cambia `comercial` y `trafo`; al crear uno, las reglas comprueban que el comercial copiado sea el del
+transformador.
 
 El portal es de consulta: el cliente ve los equipos de su empresa, el estado de cada uno, la fecha de cada
 etapa y los entregados. Con "Compartir seguimiento" le pasa un equipo a otra persona (un operario, por

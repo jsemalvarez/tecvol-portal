@@ -4,13 +4,17 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { obtenerAutenticacion } from "@/lib/datos/repositorios";
 import { esPersonal } from "@/lib/dominio/roles";
-import type { Sesion } from "@/lib/dominio/tipos";
+import type { Rol, Sesion } from "@/lib/dominio/tipos";
 import { destinoDe } from "./FormularioIngreso";
 
-/** Las dos partes privadas del sitio: el panel es del personal (cualquier rol); el portal, de los clientes. */
-export type Area = "panel" | "portal";
+/**
+ * Las partes privadas del sitio: el panel es del personal (cualquier rol); el portal, de los clientes; la lista
+ * de transformadores (`/comercial`), de los comerciales.
+ */
+export type Area = "panel" | "portal" | "comercial";
 
-const esDe = (area: Area, sesion: Sesion) => (area === "panel") === esPersonal(sesion.rol);
+const areaDe = (rol: Rol): Area => (esPersonal(rol) ? "panel" : rol === "comercial" ? "comercial" : "portal");
+const esDe = (area: Area, sesion: Sesion) => areaDe(sesion.rol) === area;
 
 /**
  * Sesión de una página privada. Sin sesión vuelve a /ingresar; con una que no es de esta área, va a su destino.

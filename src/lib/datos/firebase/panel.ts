@@ -32,6 +32,7 @@ import {
   conTransformador,
   type ArchivoOrden,
   type CuentaCliente,
+  type CuentaComercial,
   type CuentaPersonal,
   type DatosEmpresa,
   type DatosOrden,
@@ -58,6 +59,7 @@ const COLECCIONES: Record<Exclude<Registro, "equipo">, string> = {
   empresa: "empresas",
   cuenta: "clientes",
   personal: "personal",
+  comercial: "comerciales",
 };
 
 function motivo(error: unknown): MotivoErrorDePanel {
@@ -123,7 +125,8 @@ export class PanelFirestore implements PanelRepositorio {
     const conCuentas = puede(rol, "cuentas");
     // Los datos de facturación son del administrador: el resto del personal no los usa, así que no se cargan.
     const conFacturacion = puede(rol, "empresas");
-    const [empresas, trafos, ordenes, seguimientos, clientes, personal, avisos] = await guardar(() =>
+    const conComerciales = puede(rol, "comerciales");
+    const [empresas, trafos, ordenes, seguimientos, clientes, personal, comerciales, avisos] = await guardar(() =>
       Promise.all([
         getDocs(collection(db, "empresas")),
         getDocs(collection(db, "transformadores")),
@@ -131,6 +134,8 @@ export class PanelFirestore implements PanelRepositorio {
         getDocs(collection(db, "seguimiento")),
         conCuentas ? getDocs(collection(db, "clientes")) : null,
         conCuentas ? getDocs(collection(db, "personal")) : null,
+        // Con las reglas de antes de los comerciales no se pueden leer: el panel igual carga, sin ellos.
+        conComerciales ? getDocs(collection(db, "comerciales")).catch(() => null) : null,
         // Si no se puede leer (por ejemplo, con reglas viejas), se usan los límites por defecto: el panel igual carga.
         getDoc(doc(db, "ajustes", "avisos")).catch(() => null),
       ]),
@@ -218,6 +223,14 @@ export class PanelFirestore implements PanelRepositorio {
         const datos = p.data();
         return esRolPersonal(datos.rol) ? [{ uid: p.id, email: texto(datos.email) ?? "", rol: datos.rol, baja: fecha(datos.baja) }] : [];
       }),
+      comerciales: (comerciales?.docs ?? [])
+        .map((c) => ({
+          uid: c.id,
+          nombre: texto(c.data().nombre) ?? texto(c.data().email) ?? c.id,
+          email: texto(c.data().email) ?? "",
+          baja: fecha(c.data().baja),
+        }))
+        .sort((a, b) => a.nombre.localeCompare(b.nombre, "es")),
       avisos: leerLimites(avisos?.exists() ? avisos.data() : null),
     };
   }
@@ -285,6 +298,8 @@ export class PanelFirestore implements PanelRepositorio {
         equipo: transformador.equipo,
         etapas: { ingresado: Timestamp.fromDate(ingreso) },
         actualizado: serverTimestamp(),
+        // Si lo consiguió un comercial, la O.T. nueva también aparece en su lista (ver `asignarComercial`).
+        ...(transformador.comercial ? { comercial: transformador.comercial, trafo: transformador.id } : {}),
       });
       // La empresa y el N.º de trafo se copian en la orden: el portal del cliente lee solo las órdenes. El
       // N.º T queda como estaba al ingresar, aunque después se lo cambien al transformador.
@@ -463,8 +478,18 @@ export class PanelFirestore implements PanelRepositorio {
   }
 
   async editarEmpresa(id: string, { nombre, facturacion }: DatosEmpresa): Promise<void> {
+    const db = obtenerFirestore();
     const datos = facturacionParaGuardar(facturacion);
-    await guardar(() => updateDoc(doc(obtenerFirestore(), "empresas", id), { nombre, facturacion: datos ?? deleteField() }));
+    await guardar(async () => {
+      const trafos = await getDocs(query(collection(db, "transformadores"), where("empresa", "==", id)));
+      const lote = writeBatch(db);
+      lote.update(doc(db, "empresas", id), { nombre, facturacion: datos ?? deleteField() });
+      // Los que consiguió un comercial llevan el nombre copiado: él no lee las empresas (ver `asignarComercial`).
+      for (const trafo of trafos.docs) {
+        if (texto(trafo.data().comercial) && trafo.data().nombreEmpresa !== nombre) lote.update(trafo.ref, { nombreEmpresa: nombre });
+      }
+      await lote.commit();
+    });
   }
 
   async crearCuenta(email: string, empresa: string): Promise<CuentaCliente> {
@@ -489,6 +514,42 @@ export class PanelFirestore implements PanelRepositorio {
 
   async editarPersonal(uid: string, rol: RolPersonal): Promise<void> {
     await guardar(() => updateDoc(doc(obtenerFirestore(), "personal", uid), { rol }));
+  }
+
+  async crearComercial(nombre: string, email: string): Promise<CuentaComercial> {
+    return guardar(async () => {
+      const uid = await crearUsuario(email);
+      await setDoc(doc(obtenerFirestore(), "comerciales", uid), { nombre, email, creada: serverTimestamp() });
+      return { uid, nombre, email };
+    });
+  }
+
+  async editarComercial(uid: string, nombre: string): Promise<void> {
+    await guardar(() => updateDoc(doc(obtenerFirestore(), "comerciales", uid), { nombre }));
+  }
+
+  async asignarComercial(id: string, comercial: string | undefined): Promise<void> {
+    const db = obtenerFirestore();
+    await guardar(async () => {
+      const [guardado, ordenes] = await Promise.all([
+        getDoc(doc(db, "transformadores", id)),
+        getDocs(query(collection(db, "ordenes"), where("trafo", "==", id))),
+      ]);
+      if (!guardado.exists()) throw new ErrorDePanel("desconocido");
+      const empresa = texto(guardado.data().empresa);
+      const nombreEmpresa = comercial && empresa ? texto((await getDoc(doc(db, "empresas", empresa))).data()?.nombre) : undefined;
+      const lote = writeBatch(db);
+      // El comercial no lee las empresas (tienen los datos de facturación): el nombre va copiado en el transformador.
+      lote.update(guardado.ref, {
+        comercial: comercial ?? deleteField(),
+        nombreEmpresa: comercial && nombreEmpresa ? nombreEmpresa : deleteField(),
+      });
+      // Y el estado lo lee del seguimiento de cada O.T., las de antes también: el comercial no lee las órdenes.
+      for (const orden of ordenes.docs) {
+        lote.update(doc(db, "seguimiento", orden.id), comercial ? { comercial, trafo: id } : { comercial: deleteField(), trafo: deleteField() });
+      }
+      await lote.commit();
+    });
   }
 
   async reenviarAcceso(email: string): Promise<void> {
@@ -529,6 +590,7 @@ function leerTransformador(id: string, datos: DocumentData): Transformador {
     equipo: texto(datos.equipo) ?? "Transformador",
     uso: esUso(datos.uso) ? datos.uso : undefined,
     placa: leerPlaca(datos.placa),
+    comercial: texto(datos.comercial),
     baja: fecha(datos.baja),
   };
 }

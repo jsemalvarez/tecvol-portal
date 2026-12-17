@@ -11,6 +11,7 @@ import { Dialogo, ErrorFormulario, mensajeDeError } from "../Dialogo";
 import { MarcaTemporal } from "../equipo/campos";
 import { ListaOrdenes } from "../equipo/HistorialTrafo";
 import { dejarAviso, PaginaPanel, type ApiPanel } from "../PaginaPanel";
+import { ComercialDelTrafo } from "./ComercialDelTrafo";
 import { DatosYChapa } from "./DatosYChapa";
 import { FormularioTransformador } from "./FormularioTransformador";
 
@@ -128,6 +129,7 @@ function FichaTransformador({ api, id }: { api: ApiPanel; id: string }) {
           </section>
         )}
 
+        <ComercialDelTrafo api={api} trafo={trafo} />
         <Baja trafo={trafo} api={api} />
       </div>
     </>

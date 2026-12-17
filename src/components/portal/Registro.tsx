@@ -11,7 +11,7 @@ import type { EquipoCliente, PortalCliente } from "@/lib/dominio/tipos";
 import { ArchivosEquipo } from "./ArchivosEquipo";
 import { Compartir } from "./Compartir";
 import { PaginaPortal } from "./PaginaPortal";
-import { agrupar, LineaEtapas, nombreDe, TextoEstado } from "./piezas";
+import { agrupar, Chevron, LineaEtapas, nombreDe, TextoEstado } from "./piezas";
 
 /** Portal de clientes: la misma placa del ejemplo del inicio, con una fila por equipo que se abre para ver sus etapas. */
 export function PortalRegistro() {
@@ -120,25 +120,5 @@ function Tabla({ id, titulo, equipos, empresa }: { id: string; titulo: string; e
         {compartido && <Compartir equipo={compartido} empresa={empresa} />}
       </Dialogo>
     </section>
-  );
-}
-
-function Chevron({ abierto }: { abierto: boolean }) {
-  return (
-    <span className="flex items-center gap-2">
-      <span className="rotulo hidden text-[0.8125rem] md:inline">{abierto ? "Cerrar" : "Etapas"}</span>
-      <svg
-        viewBox="0 0 24 24"
-        aria-hidden="true"
-        className={`size-5 shrink-0 transition-transform duration-200 ${abierto ? "rotate-180" : ""}`}
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="2.75"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      >
-        <path d="M6 9l6 6 6-6" />
-      </svg>
-    </span>
   );
 }

@@ -1,7 +1,7 @@
 import { esRol } from "@/lib/dominio/roles";
 import type { Rol, Sesion } from "@/lib/dominio/tipos";
 import { ErrorDeEnlace, ErrorDeIngreso, type AutenticacionRepositorio } from "../repositorios";
-import { CLAVE_CUENTAS_NUEVAS, CUENTAS, leerDatos, PERSONAL } from "./datos";
+import { CLAVE_CUENTAS_NUEVAS, COMERCIALES, CUENTAS, leerDatos, PERSONAL } from "./datos";
 
 /**
  * Ingreso de prueba para desarrollar sin Firebase. En producción, solo en una demo (ver `modoDatos`).
@@ -11,6 +11,7 @@ export const CUENTAS_DE_PRUEBA: { email: string; clave: string; rol: Rol }[] = [
   { email: PERSONAL[0].email, clave: "administrador-prueba", rol: "administrador" },
   { email: PERSONAL[1].email, clave: "jefe-prueba", rol: "jefe-taller" },
   { email: CUENTAS[0].email, clave: "cliente-prueba", rol: "cliente" },
+  { email: COMERCIALES[0].email, clave: "comercial-prueba", rol: "comercial" },
 ];
 
 const CLAVE_ALMACEN = "tecvol-sesion-local";
@@ -61,6 +62,11 @@ export class AutenticacionLocal implements AutenticacionRepositorio {
     if (personal) {
       if (personal.baja) throw new ErrorDeIngreso("deshabilitada");
       return this.iniciar({ uid: personal.uid, email: personal.email, rol: personal.rol });
+    }
+    const comercial = datos.comerciales.find((c) => c.email === correo);
+    if (comercial) {
+      if (comercial.baja) throw new ErrorDeIngreso("deshabilitada");
+      return this.iniciar({ uid: comercial.uid, email: comercial.email, rol: "comercial" });
     }
     const cliente = datos.cuentas.find((c) => c.email === correo);
     if (cliente) {

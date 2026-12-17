@@ -89,6 +89,27 @@ export function LineaEtapas({ equipo }: { equipo: EquipoCliente }) {
   );
 }
 
+/** La flecha de una fila que se abre para ver sus etapas. */
+export function Chevron({ abierto }: { abierto: boolean }) {
+  return (
+    <span className="flex items-center gap-2">
+      <span className="rotulo hidden text-[0.8125rem] md:inline">{abierto ? "Cerrar" : "Etapas"}</span>
+      <svg
+        viewBox="0 0 24 24"
+        aria-hidden="true"
+        className={`size-5 shrink-0 transition-transform duration-200 ${abierto ? "rotate-180" : ""}`}
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2.75"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      >
+        <path d="M6 9l6 6 6-6" />
+      </svg>
+    </span>
+  );
+}
+
 /** Mientras carga: contornos punteados sin color, nunca un estado de ejemplo. */
 export function CargaPortal() {
   return (

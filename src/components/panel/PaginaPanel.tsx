@@ -10,11 +10,22 @@ import { modoDatos } from "@/lib/datos/repositorios";
 import { formatearCodigo } from "@/lib/dominio/codigo";
 import { DEFINICIONES, type EstadoReparacion } from "@/lib/dominio/estados";
 import { NOMBRES_ROL, puede, type Permiso } from "@/lib/dominio/roles";
-import { activos, type CuentaCliente, type CuentaPersonal, type Empresa, type EquipoTaller, type Registro, type RolPersonal, type Taller } from "@/lib/dominio/tipos";
+import {
+  activos,
+  type CuentaCliente,
+  type CuentaComercial,
+  type CuentaPersonal,
+  type Empresa,
+  type EquipoTaller,
+  type Registro,
+  type RolPersonal,
+  type Taller,
+} from "@/lib/dominio/tipos";
 import { Dialogo, mensajeDeError } from "./Dialogo";
 import { EtiquetaExterna, EtiquetaInterna, TITULO_ETIQUETA, type ClaseEtiqueta } from "./EtiquetasTaller";
 import { FormularioAvisos } from "./FormularioAvisos";
 import { FormularioEstado } from "./FormularioEstado";
+import { FormularioComercial } from "./FormularioComercial";
 import { FormularioCuenta, FormularioEditarCuenta, FormularioEmpresa } from "./FormulariosEmpresa";
 import { FormularioPersonal } from "./FormularioPersonal";
 import { usePanel, type AccionesPanel, type EstadoAnterior } from "./usePanel";
@@ -51,6 +62,8 @@ export type Ventana =
   | { tipo: "editar-cuenta"; cuenta: CuentaCliente }
   | { tipo: "personal" }
   | { tipo: "editar-personal"; cuenta: CuentaPersonal }
+  | { tipo: "comercial" }
+  | { tipo: "editar-comercial"; cuenta: CuentaComercial }
   | { tipo: "avisos" };
 
 interface Aviso {
@@ -59,13 +72,14 @@ interface Aviso {
   deshacer?: () => Promise<void>;
 }
 
-type Seccion = "equipos" | "transformadores" | "empresas" | "personal";
+type Seccion = "equipos" | "transformadores" | "empresas" | "comerciales" | "personal";
 
 /** Cada sección se ve solo con su permiso: el jefe de taller ve las órdenes y los transformadores. */
 const SECCIONES: { id: Seccion; href: string; nombre: string; permiso: Permiso }[] = [
   { id: "equipos", href: "/panel", nombre: "Órdenes de trabajo", permiso: "equipos" },
   { id: "transformadores", href: "/panel/transformadores", nombre: "Transformadores", permiso: "equipos" },
   { id: "empresas", href: "/panel/empresas", nombre: "Empresas y cuentas", permiso: "empresas" },
+  { id: "comerciales", href: "/panel/comerciales", nombre: "Comerciales", permiso: "comerciales" },
   { id: "personal", href: "/panel/personal", nombre: "Personal", permiso: "cuentas" },
 ];
 
@@ -224,6 +238,8 @@ export function PaginaPanel({
   const empresas = activos(taller?.empresas ?? []);
   const cuentas = activos(taller?.cuentas ?? []);
   const personal = activos(taller?.personal ?? []);
+  const comerciales = activos(taller?.comerciales ?? []);
+  const asignados = activos(taller?.transformadores ?? []).filter((t) => t.comercial).length;
   const conEncabezado = taller && !titulo && permitida;
 
   return (
@@ -319,6 +335,11 @@ export function PaginaPanel({
               Nueva empresa
             </button>
           )}
+          {conEncabezado && seccion === "comerciales" && (
+            <button type="button" onClick={() => setVentana({ tipo: "comercial" })} className="placa">
+              Nuevo comercial
+            </button>
+          )}
           {conEncabezado && seccion === "personal" && (
             <button type="button" onClick={() => setVentana({ tipo: "personal" })} className="placa">
               Nueva cuenta del personal
@@ -329,6 +350,12 @@ export function PaginaPanel({
           <p className="mt-4 text-lg">
             {empresas.length} {empresas.length === 1 ? "empresa" : "empresas"} · {cuentas.length}{" "}
             {cuentas.length === 1 ? "cuenta" : "cuentas"}
+          </p>
+        )}
+        {conEncabezado && seccion === "comerciales" && (
+          <p className="mt-4 text-lg">
+            {comerciales.length} {comerciales.length === 1 ? "comercial activo" : "comerciales activos"} · {asignados}{" "}
+            {asignados === 1 ? "transformador asignado" : "transformadores asignados"}
           </p>
         )}
         {conEncabezado && seccion === "personal" && (
@@ -459,6 +486,23 @@ export function PaginaPanel({
                 acciones={acciones}
                 onGuardada={(cuenta, nueva) => {
                   avisar(nueva ? avisoCuentaCreada(cuenta.email) : `${cuenta.email} ahora es ${NOMBRES_ROL[cuenta.rol].toLowerCase()}.`);
+                  cerrar();
+                }}
+              />
+            )}
+          </Dialogo>
+
+          <Dialogo
+            abierto={ventana?.tipo === "comercial" || ventana?.tipo === "editar-comercial"}
+            titulo={ventana?.tipo === "editar-comercial" ? "Cambiar el nombre" : "Nuevo comercial"}
+            onCerrar={cerrar}
+          >
+            {(ventana?.tipo === "comercial" || ventana?.tipo === "editar-comercial") && (
+              <FormularioComercial
+                cuenta={ventana.tipo === "editar-comercial" ? ventana.cuenta : undefined}
+                acciones={acciones}
+                onGuardada={(cuenta, nueva) => {
+                  avisar(nueva ? avisoCuentaCreada(cuenta.email) : `Ahora se llama ${cuenta.nombre}.`);
                   cerrar();
                 }}
               />

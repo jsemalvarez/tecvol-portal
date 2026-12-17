@@ -63,9 +63,10 @@ function motivoEnlace(error: unknown): MotivoErrorDeEnlace {
 }
 
 /**
- * El rol sale de `personal/{uid}`: si el documento existe, es personal del taller con el rol que dice;
- * si no, es cliente. Las reglas permiten que cada usuario lea solo sus propios documentos. Una cuenta
- * dada de baja (o del personal sin un rol válido) no entra: lanza `ErrorDeIngreso("deshabilitada")`.
+ * El rol sale de `personal/{uid}`: si el documento existe, es personal del taller con el rol que dice. Si no,
+ * con `comerciales/{uid}` es comercial, y si no, cliente. Las reglas permiten que cada usuario lea solo sus
+ * propios documentos. Una cuenta dada de baja (o del personal sin un rol válido) no entra: lanza
+ * `ErrorDeIngreso("deshabilitada")`.
  */
 async function rolDe(usuario: User): Promise<Rol> {
   const db = obtenerFirestore();
@@ -74,6 +75,15 @@ async function rolDe(usuario: User): Promise<Rol> {
     const { rol, baja } = personal.data();
     if (baja || !esRolPersonal(rol)) throw new ErrorDeIngreso("deshabilitada");
     return rol;
+  }
+  const comercial = await getDoc(doc(db, "comerciales", usuario.uid)).catch((error) => {
+    // Con las reglas de antes de los comerciales no se puede leer: es como no tenerlo, y el cliente sigue entrando.
+    if (error instanceof FirebaseError && error.code === "permission-denied") return null;
+    throw error;
+  });
+  if (comercial?.exists()) {
+    if (comercial.data().baja) throw new ErrorDeIngreso("deshabilitada");
+    return "comercial";
   }
   const cliente = await getDoc(doc(db, "clientes", usuario.uid));
   if (cliente.exists() && cliente.data().baja) throw new ErrorDeIngreso("deshabilitada");
