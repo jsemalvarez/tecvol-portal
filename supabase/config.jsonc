@@ -60,8 +60,14 @@
     "stage": {
       "project_id": "zitmxsgwkmsmpjlfgpdg",
       "auth": {
-        // La versión aparte de la rama `migracion-supabase` en Vercel. Al unirla a `stage`, la dirección del sitio de stage.
-        "site_url": "https://tecvol-transformadores-stage-git-mig-ca1813-origen-mdq-projects.vercel.app",
+        "site_url": "https://tecvol-transformadores-stage.vercel.app",
+        "email": { "max_frequency": "60s" }
+      }
+    },
+    "produccion": {
+      "project_id": "farzgxarvlbikxyglcib",
+      "auth": {
+        "site_url": "https://www.tecvoltransformadores.com.ar",
         "email": { "max_frequency": "60s" }
       }
     }

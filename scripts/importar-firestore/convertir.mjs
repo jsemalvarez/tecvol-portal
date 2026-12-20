@@ -135,9 +135,10 @@ function claveDe(usuario) {
   return `$fbscrypt$v=1,n=${memoryCost},r=${rounds},p=1,ss=${base64(saltSeparator)},sk=${base64(signerKey)}$${base64(usuario.salt)}$${base64(usuario.passwordHash)}`;
 }
 
+// El primer administrador se cargó a mano, con `creado` en lugar de `creada`.
 const personal = filasDe("personal", (id, d) => {
   const cuenta = cuentaDe(id, d);
-  return { uid: cuenta.uid, email: d.falta("email", d.texto("email")), rol: d.falta("rol", d.texto("rol")), creada: d.fecha("creada") ?? cuenta.creada, baja: d.fecha("baja") };
+  return { uid: cuenta.uid, email: d.falta("email", d.texto("email")), rol: d.falta("rol", d.texto("rol")), creada: d.fecha("creada") ?? d.fecha("creado") ?? cuenta.creada, baja: d.fecha("baja") };
 });
 const clientes = filasDe("clientes", (id, d) => {
   const cuenta = cuentaDe(id, d);

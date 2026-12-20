@@ -5,8 +5,8 @@ Contexto del producto en [PRODUCT.md](PRODUCT.md).
 
 Stack: Next.js (App Router) + Tailwind CSS + Supabase plan Free (Postgres, Auth y Storage), deploy en Vercel.
 
-> **Migración en curso.** Esta rama pasa la base y las cuentas de Firebase a Supabase. Hasta que se publique, el sitio
-> real y el de stage siguen en Firebase: `firestore.rules` y `firebase.json` quedan en el repo mientras sea el respaldo.
+> **Migración en curso.** La base y las cuentas pasan de Firebase a Supabase. Stage ya está en Supabase; el sitio real sigue
+> en Firebase hasta el pase: `firestore.rules` y `firebase.json` quedan en el repo mientras sea el respaldo.
 
 ## Desarrollo
 
@@ -83,6 +83,9 @@ tiene que estar vacío. El archivo entra entero o no entra. La carpeta tiene dat
 comparte y se borra al terminar. Los PDF no se mueven: en producción quedan en el mismo bucket.
 
 Con Avast, Node necesita `NODE_EXTRA_CA_CERTS` con su certificado para conectarse a Firebase.
+
+El pase del sitio real, paso por paso y con la vuelta atrás, está en
+[scripts/importar-firestore/PASE.md](scripts/importar-firestore/PASE.md).
 
 ### Lo que usa la página pública
 
