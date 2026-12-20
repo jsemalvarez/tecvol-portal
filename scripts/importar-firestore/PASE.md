@@ -22,22 +22,19 @@ tardó 24 s, cargar 11 s y comparar 11 s. Entran 18 cuentas; las 2 que no tienen
 Los comandos son para Git Bash, desde la raíz del repo, con
 `export NODE_EXTRA_CA_CERTS="C:/ProgramData/Avast Software/Avast/wscert.pem"`.
 
-## 1. Stage primero
+## 1. Stage primero (hecho el 2026-12-20)
 
-El sitio de stage pasa a Supabase con los mismos pasos que después se usan en producción, incluida la vuelta atrás. Desde
-acá `stage` ya no sirve para un arreglo urgente del sitio real (saldría de `main`), así que conviene hacerlo pocos días
-antes del pase o el mismo día.
+El sitio de stage pasó a Supabase con los mismos pasos que después se usan en producción. Desde ese día `stage` ya no sirve
+para un arreglo urgente del sitio real: tiene que salir de `main`.
 
-1. **Usted**: en Vercel, proyecto `tecvol-transformadores-stage`, cambiar `SUPABASE_SECRET_KEY` de Production por la clave
-   secreta del proyecto **de stage**. La que está ahora es la de producción, porque los PDF de stage iban a ese proyecto.
-2. **Claude**: cargar en Production de ese proyecto `NEXT_PUBLIC_SUPABASE_URL` y `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`.
-3. **Claude**: en `supabase/config.jsonc`, poner en `remotes.stage` la dirección `https://tecvol-transformadores-stage.vercel.app`,
-   y `config push --remote=zitmxsgwkmsmpjlfgpdg`.
-4. **Claude**: publicar como en los pasos 6 a 8 de la parte 3, con `git push origin migracion-supabase:stage`.
-5. **Claude**: ensayar la vuelta atrás: volver a la versión anterior, ver que el sitio quede en Firebase, y otra vez a la nueva.
-6. **Claude**: ensayar el cierre de la carga en el Firebase de stage, que ya no usa nadie (`reglas/cerrar.json`, con
-   `--project tecvol-transformadores-stage`).
-7. **Claude**: volver el Ignored Build Step de stage a `[ "$VERCEL_GIT_COMMIT_REF" != "stage" ]`.
+| Ensayo | Resultado |
+|---|---|
+| Armar la versión nueva sin mostrarla | Lista en poco más de un minuto; el sitio siguió con la anterior |
+| Mostrarla (*Promote*) | 20 segundos |
+| Volver a la versión de Firebase y otra vez a la nueva | Unos segundos cada una |
+| Cerrar, abrir y cerrar la carga en Firebase | Menos de un minuto cada vez: se lee, y guardar da error |
+
+El Firebase de stage quedó cerrado. Para reabrirlo con el perfil comercial, sus reglas son las de `firestore.rules`.
 
 ## 2. Preparar producción, sin que se note
 
@@ -158,7 +155,12 @@ son el mismo commit y está probado; `main` sigue en `d472467`; el jefe de talle
    git push origin migracion-supabase:main
    ```
 
-   Queda lista en su propia dirección `…vercel.app`, y el sitio sigue con la de antes. Comprobar las dos cosas.
+   Queda lista en su propia dirección `…vercel.app`, y el sitio sigue con la de antes. Comprobar las dos cosas: dice contra
+   qué base corre cada una. La dirección propia pide además un enlace compartido de Vercel.
+
+   ```bash
+   node scripts/importar-firestore/version.mjs https://www.tecvoltransformadores.com.ar
+   ```
 
 7. **Probarla con los datos reales**, en esa dirección, que pide la cuenta de Vercel. **Usted** ingresa con su contraseña de siempre y se mira: el
    tablero, tres O.T. con sus pasos, un PDF, las empresas, las cuentas y una consulta por código. Solo mirar, no guardar nada.
@@ -167,7 +169,7 @@ son el mismo commit y está probado; `main` sigue en `d472467`; el jefe de talle
    **Acá se decide.** Hasta este punto nadie vio nada y volver es reabrir la carga.
 
 8. **Mostrarla.** En Vercel, *Promote* de esa versión. Volver a encender *Auto-assign Custom Production Domains*, y ver que
-   `www.tecvoltransformadores.com.ar` y `trafos.tecvol.com.ar` abran la nueva.
+   `www.tecvoltransformadores.com.ar` y `trafos.tecvol.com.ar` abran la nueva, con `version.mjs`.
 
 9. **Probar el sitio real.** **Usted**: ingresar, guardar un cambio chico y recargar, subir un PDF, y pedir «¿Olvidó su
    contraseña?» para ver que el email llegue, si cae en spam y que el enlace abra el sitio. **Claude**: los errores en los
