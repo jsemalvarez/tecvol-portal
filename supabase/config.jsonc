@@ -67,7 +67,7 @@
     "produccion": {
       "project_id": "farzgxarvlbikxyglcib",
       "auth": {
-        "site_url": "https://www.tecvoltransformadores.com.ar",
+        "site_url": "https://trafos.tecvol.com.ar",
         "email": { "max_frequency": "60s" }
       }
     }

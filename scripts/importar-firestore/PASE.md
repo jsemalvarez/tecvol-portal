@@ -36,9 +36,10 @@ para un arreglo urgente del sitio real: tiene que salir de `main`.
 
 El Firebase de stage quedó cerrado. Para reabrirlo con el perfil comercial, sus reglas son las de `firestore.rules`.
 
-## 2. Preparar producción, sin que se note
+## 2. Preparar producción, sin que se note (hecho el 2026-12-20)
 
-El sitio publicado no usa nada de esto, así que se puede hacer días antes.
+El sitio publicado no usa nada de esto. Las tablas, los permisos y las funciones quedaron idénticos a los de stage, sin datos
+ni cuentas, con los 36 PDF en su lugar. El enlace del email lleva a `trafos.tecvol.com.ar`.
 
 1. **Usted**: en Resend, crear una clave nueva para producción: permiso *Sending access*, dominio `tecvol.com.ar`.
 2. **Usted**: pegarla en Supabase, proyecto de producción → Authentication → Emails → SMTP Settings:
