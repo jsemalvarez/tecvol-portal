@@ -23,11 +23,11 @@ import type {
   Taller,
   Transformador,
 } from "@/lib/dominio/tipos";
-import { firebaseConfigurado } from "./firebase/config";
+import { supabaseConfigurado } from "./supabase/config";
 
 /**
  * Contratos de acceso a datos. Los componentes solo conocen estas interfaces;
- * la implementación (Firebase hoy, Postgres/Supabase mañana) se elige acá.
+ * la implementación (Supabase, o los datos de prueba del navegador) se elige acá.
  */
 export interface SeguimientoRepositorio {
   /** Devuelve `null` si el código no existe. */
@@ -72,8 +72,6 @@ export interface PanelRepositorio {
    * Empresas, transformadores y órdenes, también los dados de baja. Solo para el personal. Las cuentas de
    * clientes, del personal y de los comerciales vienen solo si el rol puede administrarlas; si no, las listas
    * quedan vacías.
-   * Las órdenes cargadas antes de que existieran los transformadores reciben uno acá, una sola vez (ver
-   * `migrarTransformadores`).
    */
   obtenerTaller(rol: RolPersonal): Promise<Taller>;
   /** Cambia los límites de los avisos. Solo el administrador. */
@@ -100,8 +98,8 @@ export interface PanelRepositorio {
   /** Reemplaza los datos de la orden: lo que no viene en `datos` se borra. */
   editarEquipo(codigo: string, datos: DatosOrden): Promise<void>;
   /**
-   * Reemplaza los datos y la chapa del transformador. Sus órdenes copian la descripción nueva, que es la
-   * que ve el cliente.
+   * Reemplaza los datos y la chapa del transformador. Cambian en todas sus órdenes: la descripción nueva es
+   * la que ve el cliente.
    */
   editarTransformador(id: string, datos: DatosTransformador): Promise<void>;
   /** Informe de diagnóstico de un equipo; `null` si todavía no tiene. */
@@ -154,17 +152,18 @@ export interface PanelRepositorio {
 }
 
 /**
- * `sin-almacen`: el servidor no tiene configurado Supabase Storage, donde van los PDF. `archivo-perdido`: el
- * PDF ya no está (pasa con los de prueba si se borran los datos del navegador).
+ * `altas-deshabilitadas`: el servidor no tiene la clave secreta de Supabase, con la que se crean las cuentas.
+ * `email-sin-enviar`: la cuenta quedó creada, pero no salió el email para elegir la contraseña. `archivo-perdido`:
+ * el PDF ya no está (pasa con los de prueba si se borran los datos del navegador).
  */
 export type MotivoErrorDePanel =
   | "email-en-uso"
   | "email-invalido"
   | "altas-deshabilitadas"
+  | "email-sin-enviar"
   | "permiso"
   | "intentos"
   | "conexion"
-  | "sin-almacen"
   | "archivo-perdido"
   | "desconocido";
 
@@ -202,26 +201,26 @@ export interface Repositorios {
   consultas: ConsultasRepositorio;
 }
 
-export type ModoDatos = "firebase" | "local" | "sin-configurar";
+export type ModoDatos = "supabase" | "local" | "sin-configurar";
 
 /** Para publicar una demo con datos de prueba, aunque sea un build de producción. */
 const datosDePrueba = process.env.NEXT_PUBLIC_DATOS_DE_PRUEBA === "true";
 
 /**
- * Sin Firebase, en desarrollo se usan datos locales de prueba. En producción solo si se piden
+ * Sin Supabase, en desarrollo se usan datos locales de prueba. En producción solo si se piden
  * con `NEXT_PUBLIC_DATOS_DE_PRUEBA`; si no, la app queda sin configurar.
  */
 export const modoDatos: ModoDatos = datosDePrueba
   ? "local"
-  : firebaseConfigurado
-    ? "firebase"
+  : supabaseConfigurado
+    ? "supabase"
     : process.env.NODE_ENV === "production"
       ? "sin-configurar"
       : "local";
 
 export class ServicioNoConfiguradoError extends Error {
   constructor() {
-    super("Firebase no está configurado para este entorno.");
+    super("Supabase no está configurado para este entorno.");
     this.name = "ServicioNoConfiguradoError";
   }
 }
@@ -234,12 +233,12 @@ export function obtenerRepositorios(): Promise<Repositorios> {
 }
 
 async function cargarRepositorios(): Promise<Repositorios> {
-  if (modoDatos === "firebase") {
-    const [{ SeguimientoFirestore }, { ConsultasFirestore }] = await Promise.all([
-      import("./firebase/seguimiento"),
-      import("./firebase/consultas"),
+  if (modoDatos === "supabase") {
+    const [{ SeguimientoSupabase }, { ConsultasSupabase }] = await Promise.all([
+      import("./supabase/seguimiento"),
+      import("./supabase/consultas"),
     ]);
-    return { seguimiento: new SeguimientoFirestore(), consultas: new ConsultasFirestore() };
+    return { seguimiento: new SeguimientoSupabase(), consultas: new ConsultasSupabase() };
   }
   if (modoDatos === "local") {
     const { SeguimientoLocal, ConsultasLocal } = await import("./local");
@@ -250,16 +249,16 @@ async function cargarRepositorios(): Promise<Repositorios> {
 
 let autenticacion: Promise<AutenticacionRepositorio> | null = null;
 
-/** La autenticación se carga aparte, para que las páginas públicas no descarguen Firebase Auth. */
+/** La autenticación se carga aparte: las páginas públicas no la necesitan. */
 export function obtenerAutenticacion(): Promise<AutenticacionRepositorio> {
   autenticacion ??= cargarAutenticacion();
   return autenticacion;
 }
 
 async function cargarAutenticacion(): Promise<AutenticacionRepositorio> {
-  if (modoDatos === "firebase") {
-    const { AutenticacionFirebase } = await import("./firebase/autenticacion");
-    return new AutenticacionFirebase();
+  if (modoDatos === "supabase") {
+    const { AutenticacionSupabase } = await import("./supabase/autenticacion");
+    return new AutenticacionSupabase();
   }
   if (modoDatos === "local") {
     const { AutenticacionLocal } = await import("./local/autenticacion");
@@ -285,9 +284,9 @@ export function obtenerComercial(): Promise<ComercialRepositorio> {
 }
 
 async function cargarComercial(): Promise<ComercialRepositorio> {
-  if (modoDatos === "firebase") {
-    const { ComercialFirestore } = await import("./firebase/comercial");
-    return new ComercialFirestore();
+  if (modoDatos === "supabase") {
+    const { ComercialSupabase } = await import("./supabase/comercial");
+    return new ComercialSupabase();
   }
   if (modoDatos === "local") {
     const { ComercialLocal } = await import("./local/comercial");
@@ -305,9 +304,9 @@ export function obtenerPanel(): Promise<PanelRepositorio> {
 }
 
 async function cargarPanel(): Promise<PanelRepositorio> {
-  if (modoDatos === "firebase") {
-    const { PanelFirestore } = await import("./firebase/panel");
-    return new PanelFirestore();
+  if (modoDatos === "supabase") {
+    const { PanelSupabase } = await import("./supabase/panel");
+    return new PanelSupabase();
   }
   if (modoDatos === "local") {
     const { PanelLocal } = await import("./local/panel");
@@ -317,9 +316,9 @@ async function cargarPanel(): Promise<PanelRepositorio> {
 }
 
 async function cargarPortal(): Promise<PortalRepositorio> {
-  if (modoDatos === "firebase") {
-    const { PortalFirestore } = await import("./firebase/portal");
-    return new PortalFirestore();
+  if (modoDatos === "supabase") {
+    const { PortalSupabase } = await import("./supabase/portal");
+    return new PortalSupabase();
   }
   if (modoDatos === "local") {
     const { PortalLocal } = await import("./local/portal");

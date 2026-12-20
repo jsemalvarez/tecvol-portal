@@ -109,7 +109,7 @@ function sinVacios<T extends object>(objeto: T): T {
 }
 
 /**
- * El informe listo para guardar: sin campos vacíos (Firestore no acepta `undefined`) y sin acción en
+ * El informe listo para guardar: sin campos vacíos y sin acción en
  * los ítems que están bien.
  */
 export function informeParaGuardar(informe: Informe): Informe {

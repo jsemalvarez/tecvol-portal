@@ -46,7 +46,7 @@ export type Permiso =
   | "comerciales"
   | "avisos";
 
-/** Las reglas de Firestore (`firestore.rules`) aplican lo mismo: si cambia acá, cambia allá. */
+/** Los permisos de la base (`supabase/migrations`) aplican lo mismo: si cambia acá, cambia allá. */
 const PERMISOS: Record<RolPersonal, readonly Permiso[]> = {
   administrador: ["equipos", "baja-equipos", "baja-transformadores", "crear-empresas", "empresas", "cuentas", "comerciales", "avisos"],
   "jefe-taller": ["equipos", "baja-transformadores", "crear-empresas"],

@@ -31,19 +31,17 @@ const SIN_SERVIR: Record<SinServir, [string, string]> = {
 const motivoDe = (error: unknown): MotivoErrorDeEnlace => (error instanceof ErrorDeEnlace ? error.motivo : "desconocido");
 
 /**
- * Página a la que lleva el email para elegir la contraseña (la acción de los emails de Firebase apunta
- * acá). Firebase agrega `mode=resetPassword` y el código del enlace en `oobCode`. Si el enlace venció o
- * ya no sirve, lo dice y deja pedir otro en el mismo lugar; si sirve, guarda la contraseña e ingresa.
+ * Página a la que lleva el email para elegir la contraseña (`supabase/plantillas/elegir-clave.html`), con el
+ * código del enlace en `codigo`. Si el enlace venció o ya no sirve, lo dice y deja pedir otro en el mismo
+ * lugar; si sirve, guarda la contraseña e ingresa.
  */
 export function ElegirClave() {
   const parametros = useSearchParams();
-  const codigo = parametros.get("oobCode");
-  const modo = parametros.get("mode");
-  const valido = !!codigo && (!modo || modo === "resetPassword");
-  const [estado, setEstado] = useState<Estado>(valido ? { fase: "verificando" } : { fase: "sin-servir", motivo: "incompleto" });
+  const codigo = parametros.get("codigo");
+  const [estado, setEstado] = useState<Estado>(codigo ? { fase: "verificando" } : { fase: "sin-servir", motivo: "incompleto" });
 
   useEffect(() => {
-    if (!valido || !codigo) return;
+    if (!codigo) return;
     let activo = true;
     obtenerAutenticacion()
       .then((autenticacion) => autenticacion.verificarEnlaceClave(codigo))
@@ -57,7 +55,7 @@ export function ElegirClave() {
     return () => {
       activo = false;
     };
-  }, [codigo, valido]);
+  }, [codigo]);
 
   let contenido;
   if (estado.fase === "verificando") {

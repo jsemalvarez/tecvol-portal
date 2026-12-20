@@ -29,7 +29,7 @@ import { enlaceArchivoLocal, guardarArchivo } from "./archivos";
 import { conTransformadores, esperar, guardarDatos, leerDatos } from "./datos";
 
 /**
- * Panel de prueba para desarrollar sin Firebase. En producción, solo en una demo (ver `modoDatos`).
+ * Panel de prueba para desarrollar sin Supabase. En producción, solo en una demo (ver `modoDatos`).
  * Los cambios quedan en este navegador; las cuentas nuevas no reciben email: entran con la contraseña
  * común (`CLAVE_CUENTAS_NUEVAS`).
  */
@@ -38,9 +38,9 @@ export class PanelLocal implements PanelRepositorio {
     await esperar(500);
     const { empresas: todas, transformadores, equipos, cuentas, personal, comerciales, avisos } = leerDatos();
     const limites = leerLimites(avisos);
-    // Como en Firestore, la facturación solo la carga quien administra las empresas.
+    // Como en la base, la facturación solo la carga quien administra las empresas.
     const empresas = puede(rol, "empresas") ? todas : todas.map((e) => ({ ...e, facturacion: undefined }));
-    // Como en Firestore, las cuentas solo las ve quien puede administrarlas.
+    // Como en la base, las cuentas solo las ve quien puede administrarlas.
     const conCuentas = puede(rol, "cuentas");
     return {
       empresas,
@@ -233,7 +233,7 @@ export class PanelLocal implements PanelRepositorio {
   async crearCuenta(email: string, empresa: string): Promise<CuentaCliente> {
     await esperar(600);
     const datos = leerDatos();
-    // Como en Firebase Auth, un email tiene una sola cuenta, sea de cliente o del personal.
+    // Como en Supabase Auth, un email tiene una sola cuenta, sea de cliente o del personal.
     if (emailEnUso(datos, email)) throw new ErrorDePanel("email-en-uso");
     const cuenta = { uid: `local-${crypto.randomUUID()}`, email, empresa };
     datos.cuentas.push(cuenta);

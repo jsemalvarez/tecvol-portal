@@ -7,7 +7,7 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
-/** El código del enlace llega en la dirección (`?oobCode=`), que solo se conoce en el navegador. */
+/** El código del enlace llega en la dirección (`?codigo=`), que solo se conoce en el navegador. */
 export default function PaginaElegirClave() {
   return (
     <Suspense>

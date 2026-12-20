@@ -4,7 +4,7 @@ import { ErrorDePanel, type PortalRepositorio } from "../repositorios";
 import { enlaceArchivoLocal } from "./archivos";
 import { esperar, leerDatos } from "./datos";
 
-/** Portal de prueba para desarrollar sin Firebase. En producción, solo en una demo (ver `modoDatos`). */
+/** Portal de prueba para desarrollar sin Supabase. En producción, solo en una demo (ver `modoDatos`). */
 export class PortalLocal implements PortalRepositorio {
   async obtenerPortal(uid: string): Promise<PortalCliente | null> {
     await esperar(600);

@@ -63,7 +63,7 @@ function leerBobina(valor: unknown): Bobina {
   });
 }
 
-/** Los datos listos para guardar: sin campos vacíos, que Firestore no acepta. */
+/** Los datos listos para guardar: sin campos vacíos. */
 export function datosTallerParaGuardar(datos: DatosTaller): DatosTaller {
   return sinVacios({
     ...datos,

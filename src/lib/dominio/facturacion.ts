@@ -1,6 +1,6 @@
 /**
  * Datos de una empresa para emitir el certificado y la factura. Todos son opcionales: el administrador los
- * completa cuando los tiene. Viven en `empresas/{id}.facturacion`, que también lee el cliente de la empresa.
+ * completa cuando los tiene. El panel los muestra solo al administrador.
  */
 export interface Facturacion {
   razonSocial?: string;
@@ -15,7 +15,7 @@ export interface Facturacion {
 
 export const CAMPOS_FACTURACION = ["razonSocial", "cuit", "domicilio", "telefonos", "inicioActividades"] as const;
 
-/** Largos máximos de los textos libres. Los mismos que en firestore.rules. */
+/** Largos máximos de los textos libres. Los mismos que en la base (`supabase/migrations`). */
 export const LARGOS_FACTURACION = { razonSocial: 160, domicilio: 200, telefonos: 200 } as const;
 
 const PESOS_CUIT = [5, 4, 3, 2, 7, 6, 5, 4, 3, 2];
@@ -50,7 +50,7 @@ export function facturacionParaGuardar(facturacion: Facturacion | undefined): Fa
   return Object.keys(llenos).length > 0 ? llenos : undefined;
 }
 
-/** Lee lo guardado en Firestore, sin confiar en su forma. */
+/** Lee lo guardado, sin confiar en su forma. */
 export function leerFacturacion(valor: unknown): Facturacion | undefined {
   if (!valor || typeof valor !== "object") return undefined;
   const datos = valor as Record<string, unknown>;

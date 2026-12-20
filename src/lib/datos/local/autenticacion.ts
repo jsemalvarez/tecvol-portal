@@ -4,7 +4,7 @@ import { ErrorDeEnlace, ErrorDeIngreso, type AutenticacionRepositorio } from "..
 import { CLAVE_CUENTAS_NUEVAS, COMERCIALES, CUENTAS, leerDatos, PERSONAL } from "./datos";
 
 /**
- * Ingreso de prueba para desarrollar sin Firebase. En producción, solo en una demo (ver `modoDatos`).
+ * Ingreso de prueba para desarrollar sin Supabase. En producción, solo en una demo (ver `modoDatos`).
  * Las cuentas son ficticias (una por rol) y la sesión se guarda en este navegador.
  */
 export const CUENTAS_DE_PRUEBA: { email: string; clave: string; rol: Rol }[] = [
@@ -56,7 +56,7 @@ export class AutenticacionLocal implements AutenticacionRepositorio {
     const fija = CUENTAS_DE_PRUEBA.find((c) => c.email === correo);
     if (contrasena !== (fija ? fija.clave : CLAVE_CUENTAS_NUEVAS)) throw new ErrorDeIngreso("credenciales");
 
-    // El rol y la baja salen de los datos de este navegador, como en Firestore: el panel puede cambiarlos.
+    // El rol y la baja salen de los datos de este navegador, como en la base: el panel puede cambiarlos.
     const datos = leerDatos();
     const personal = datos.personal.find((p) => p.email === correo);
     if (personal) {
@@ -90,7 +90,7 @@ export class AutenticacionLocal implements AutenticacionRepositorio {
     console.info("[modo local] Enlace para restablecer la contraseña (no se envía):", email);
   }
 
-  /** Para ver la página del enlace sin emails: `?oobCode=VENCIDO` o `USADO` fallan; cualquier otro es de la cuenta de cliente. */
+  /** Para ver la página del enlace sin emails: `?codigo=VENCIDO` o `USADO` fallan; cualquier otro es de la cuenta de cliente. */
   async verificarEnlaceClave(codigo: string): Promise<string> {
     await esperar(400);
     if (codigo === "VENCIDO") throw new ErrorDeEnlace("vencido");

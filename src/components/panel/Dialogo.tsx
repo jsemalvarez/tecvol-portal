@@ -68,18 +68,18 @@ export function Dialogo({
 const MENSAJES: Record<MotivoErrorDePanel, string> = {
   "email-en-uso": "Ya hay una cuenta con ese email. Si la dieron de baja, reactívela desde su lista.",
   "email-invalido": "Revise el email: debe tener la forma nombre@empresa.com.ar.",
-  "altas-deshabilitadas": "Firebase no permite crear cuentas desde la app. Habilítelo en la consola (vea el README).",
+  "altas-deshabilitadas": "Falta configurar el alta de cuentas en el servidor. Vea el README.",
+  "email-sin-enviar": "La cuenta quedó creada, pero no salió el email para elegir la contraseña. Actualice la página y reenvíelo desde la lista.",
   permiso: "Su cuenta no tiene permiso para hacer este cambio.",
   intentos: "Se enviaron demasiados emails seguidos. Espere unos minutos e intente de nuevo.",
   conexion: "No se pudo conectar. Revise su conexión e intente de nuevo.",
-  "sin-almacen": "Falta configurar dónde se guardan los PDF (Supabase Storage). Vea el README.",
   "archivo-perdido": "El PDF ya no está guardado. Súbalo de nuevo.",
   desconocido: "No se pudo guardar. Intente de nuevo en unos minutos.",
 };
 
 export function mensajeDeError(error: unknown) {
   if (error instanceof ErrorDePanel) return MENSAJES[error.motivo];
-  if (error instanceof ServicioNoConfiguradoError) return "Firebase no está configurado para este entorno.";
+  if (error instanceof ServicioNoConfiguradoError) return "La base de datos no está configurada para este entorno.";
   return MENSAJES.desconocido;
 }
 

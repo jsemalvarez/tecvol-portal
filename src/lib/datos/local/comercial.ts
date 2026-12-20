@@ -3,14 +3,14 @@ import type { PortalComercial } from "@/lib/dominio/tipos";
 import type { ComercialRepositorio } from "../repositorios";
 import { esperar, leerDatos } from "./datos";
 
-/** Lista del comercial para desarrollar sin Firebase. En producción, solo en una demo (ver `modoDatos`). */
+/** Lista del comercial para desarrollar sin Supabase. En producción, solo en una demo (ver `modoDatos`). */
 export class ComercialLocal implements ComercialRepositorio {
   async obtenerComercial(uid: string): Promise<PortalComercial | null> {
     await esperar(600);
     const datos = leerDatos();
     const perfil = datos.comerciales.find((c) => c.uid === uid);
     if (!perfil || perfil.baja) return null;
-    // Como en Firestore: sin lo dado de baja, y de cada O.T. solo lo público (el estado y las etapas).
+    // Como en la base: sin lo dado de baja, y de cada O.T. solo lo público (el estado y las etapas).
     const trafos = datos.transformadores.filter((t) => t.comercial === uid && !t.baja);
     const ids = new Set(trafos.map((t) => t.id));
     const ordenes = datos.equipos

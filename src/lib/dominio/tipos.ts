@@ -10,7 +10,7 @@ export type { Rol, RolPersonal } from "./roles";
 export type Registro = "equipo" | "transformador" | "empresa" | "cuenta" | "personal" | "comercial";
 
 /**
- * Documento público `seguimiento/{codigo}`: solo lo que puede ver cualquiera
+ * El seguimiento público de una orden: solo lo que puede ver cualquiera
  * que tenga el código. Nada del cliente ni de presupuestos.
  */
 export interface SeguimientoPublico {
@@ -25,7 +25,7 @@ export interface SeguimientoPublico {
 
 /**
  * Equipo de una empresa cliente, tal como lo ve en el portal: los datos públicos del seguimiento más
- * los privados de la orden (`ordenes/{codigo}`), que solo lee la empresa dueña.
+ * los privados de la orden, que solo lee la empresa dueña.
  */
 export interface EquipoCliente extends SeguimientoPublico {
   /** Cómo identifica el cliente a este equipo, p. ej. "Subestación Barrio Norte". */
@@ -59,7 +59,7 @@ export interface PortalCliente {
   equipos: EquipoCliente[];
 }
 
-/** Empresa cliente del taller (`empresas/{id}`). */
+/** Empresa cliente del taller (tabla `empresas`). */
 export interface Empresa {
   id: string;
   nombre: string;
@@ -72,7 +72,7 @@ export interface Empresa {
 /** Lo que se carga al crear o editar una empresa. El jefe de taller la crea con solo el nombre; la facturación es del administrador. */
 export type DatosEmpresa = Pick<Empresa, "nombre" | "facturacion">;
 
-/** Cuenta de cliente asociada a una empresa (`clientes/{uid}`). */
+/** Cuenta de cliente asociada a una empresa (tabla `clientes`). */
 export interface CuentaCliente {
   uid: string;
   email: string;
@@ -81,7 +81,7 @@ export interface CuentaCliente {
   baja?: Date;
 }
 
-/** Cuenta del personal de Tecvol (`personal/{uid}`): entra al panel con los permisos de su rol. */
+/** Cuenta del personal de Tecvol (tabla `personal`): entra al panel con los permisos de su rol. */
 export interface CuentaPersonal {
   uid: string;
   email: string;
@@ -91,7 +91,7 @@ export interface CuentaPersonal {
 }
 
 /**
- * Perfil comercial (`comerciales/{uid}`): alguien de afuera de Tecvol que le consigue transformadores al taller.
+ * Perfil comercial (tabla `comerciales`): alguien de afuera de Tecvol que le consigue transformadores al taller.
  * Entra con su cuenta y ve solo los transformadores que el administrador le asignó, con su estado.
  */
 export interface CuentaComercial {
@@ -104,7 +104,7 @@ export interface CuentaComercial {
 }
 
 /**
- * Un transformador (`transformadores/{id}`): la máquina, que pasa por el taller una o más veces, cada vez
+ * Un transformador (tabla `transformadores`): la máquina, que pasa por el taller una o más veces, cada vez
  * con una orden de trabajo. Es siempre del mismo cliente: no se vende ni pasa de una empresa a otra.
  */
 export interface Transformador {

@@ -1,0 +1,71 @@
+{
+  "$schema": "https://supabase.com/schemas/config/v1.json",
+  // La base local, para desarrollar sin tocar stage (ver el README). Solo lo que usa la app: lo demás está apagado.
+  // `auth` y `api` también se cargan en los proyectos de la nube, con lo propio de cada uno en `remotes`, abajo.
+  "project_id": "tecvol-transformadores",
+
+  "api": {
+    "enabled": true,
+    "port": 54321,
+    "schemas": ["public"],
+    "extra_search_path": ["public", "extensions"],
+    // Como en la nube: el panel pide de a tramos.
+    "max_rows": 1000
+  },
+
+  "db": {
+    "port": 54322,
+    "shadow_port": 54320,
+    "health_timeout": "5m",
+    // La misma versión que los proyectos de stage y de producción.
+    "major_version": 17,
+    // Las cuentas y empresas de prueba, con `supabase db reset`.
+    "seed": { "enabled": true, "sql_paths": ["./seed.sql"] }
+  },
+
+  "storage": {
+    "enabled": true,
+    "file_size_limit": "50MiB"
+  },
+
+  // Los emails no salen: se ven en http://localhost:54324.
+  "local_smtp": {
+    "enabled": true,
+    "port": 54324
+  },
+
+  "auth": {
+    "enabled": true,
+    // Donde corre la app: con esto se arma el enlace del email para elegir la contraseña.
+    "site_url": "http://localhost:3700",
+    // Las cuentas las crea el servidor (`/api/cuentas`): nadie se registra solo.
+    "enable_signup": false,
+    "minimum_password_length": 8,
+    "email": {
+      "enabled": true,
+      "max_frequency": "1s",
+      // El enlace vence en una hora. `enlace_de_clave` cuenta con este plazo.
+      "otp_expiry": 3600,
+      "template": {
+        "recovery": {
+          "subject": "Elija su contraseña de Tecvol",
+          "content_path": "./supabase/plantillas/elegir-clave.html"
+        }
+      }
+    }
+  },
+
+  // Lo que cambia en la nube. Se compara con `supabase config diff --remote=<ref>` y se carga con `config push`.
+  "remotes": {
+    "stage": {
+      "project_id": "zitmxsgwkmsmpjlfgpdg",
+      "auth": { "email": { "max_frequency": "60s" } }
+    }
+  },
+
+  // Para ver las tablas en el navegador (http://localhost:54323), pasar a true: baja otra imagen y usa más memoria.
+  "studio": { "enabled": false },
+  "realtime": { "enabled": false },
+  "edge_runtime": { "enabled": false },
+  "analytics": { "enabled": false }
+}

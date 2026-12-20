@@ -120,7 +120,7 @@ export function describirEquipo(placa: Placa | undefined): string | null {
   return texto;
 }
 
-/** Quita lo vacío; `undefined` si no queda ningún dato. Firestore no acepta valores `undefined`. */
+/** Quita lo vacío; `undefined` si no queda ningún dato. */
 export function placaSinVacios(placa: Placa): Placa | undefined {
   const limpia: Record<string, unknown> = {};
   for (const [campo, valor] of Object.entries(placa)) {

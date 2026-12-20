@@ -2,7 +2,7 @@ import { ErrorDePanel } from "../repositorios";
 
 /**
  * Los PDF de prueba. El archivo va a IndexedDB de este navegador, porque en `localStorage` no entra; sus datos
- * van con la orden, como en Firestore. Sin IndexedDB (alguna ventana privada) duran lo que la página.
+ * van con la orden, como en la base. Sin IndexedDB (alguna ventana privada) duran lo que la página.
  */
 
 const BASE = "tecvol-archivos-local";

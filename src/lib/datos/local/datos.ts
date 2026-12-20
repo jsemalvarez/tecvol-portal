@@ -18,7 +18,7 @@ import {
 import { migrarTransformadores, type OrdenAntigua } from "@/lib/dominio/trafo";
 
 /**
- * Datos de prueba para desarrollar sin Firebase. En producción, solo en una demo (ver `modoDatos`).
+ * Datos de prueba para desarrollar sin Supabase. En producción, solo en una demo (ver `modoDatos`).
  * Las empresas, las cuentas y los equipos son ficticios. Lo que cambia el panel se guarda en este
  * navegador, así la consulta por código y el portal muestran los mismos cambios.
  */
@@ -190,8 +190,8 @@ const EMPRESAS: Empresa[] = [
 /**
  * Datos privados de cada orden como se cargaban antes de que existieran los transformadores: la empresa,
  * la referencia, el N.º de fabricación (`serie`, ahora el N.º de trafo), el N.º de trafo del cliente
- * (`numeroTrafo`, ahora el N.º T) y, en algunos, la chapa. Se arman sus transformadores igual que en
- * Firestore (ver `migrarTransformadores`); los que no tienen N.º de fabricación reciben uno provisorio.
+ * (`numeroTrafo`, ahora el N.º T) y, en algunos, la chapa. Sus transformadores los arma
+ * `migrarTransformadores`; los que no tienen N.º de fabricación reciben uno provisorio.
  */
 const PLACA_BARRIO_NORTE: Placa = {
   fabricante: "Fábrica de Prueba S. A.",
@@ -357,7 +357,7 @@ function semilla(): DatosLocales {
   };
 }
 
-/** Las órdenes con lo de su transformador, como las arma Firestore al leerlas. */
+/** Las órdenes con lo de su transformador, como se arman al leer la base. */
 export function conTransformadores(equipos: EquipoTaller[], transformadores: Transformador[]): EquipoTaller[] {
   const porId = new Map(transformadores.map((t) => [t.id, t]));
   return equipos.map((e) => conTransformador(e, porId.get(e.trafo)));
@@ -380,7 +380,7 @@ export function leerDatos(): DatosLocales {
     if (valor) {
       const datos = JSON.parse(valor, (_, v) => (typeof v === "string" && ES_FECHA.test(v) ? new Date(v) : v)) as Partial<DatosLocales> &
         Omit<DatosLocales, "personal" | "transformadores" | "comerciales">;
-      // Los guardados antes de que existieran los transformadores los reciben ahora, como en Firestore.
+      // Los guardados antes de que existieran los transformadores los reciben ahora, como en la base.
       const existentes = datos.transformadores ?? [];
       const { transformadores: nuevos, asignados } = migrarTransformadores(
         // Las que esperan su transformador no son antiguas: lo recibe cada una en su paso 2.
