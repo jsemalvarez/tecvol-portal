@@ -90,8 +90,9 @@ El pase del sitio real, paso por paso y con la vuelta atrás, está en
 ### Lo que usa la página pública
 
 **Consulta por código**: la función `seguimiento_publico(código)` devuelve el estado, la descripción del equipo, la
-fecha de cada etapa y el último cambio de una O.T. activa con transformador. Nada del cliente ni de presupuestos, y
-sin forma de listar: quien no tiene cuenta no puede leer ninguna tabla.
+fecha de cada etapa y el último cambio de una O.T. activa con transformador, más el N.º de trafo (si no es temporal)
+y el N.º T, para que el cliente sepa cuál es. Nada de la empresa ni de presupuestos, y sin forma de listar: quien no
+tiene cuenta no puede leer ninguna tabla.
 
 **`consultas`**: cualquiera crea (la base valida campos y largos); solo el personal lee. No se borran.
 

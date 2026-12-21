@@ -36,6 +36,8 @@ export function leerSeguimiento(valor: unknown): SeguimientoPublico | null {
     codigo: texto(datos.codigo) ?? "",
     estado: datos.estado,
     equipo: texto(datos.equipo) ?? "",
+    serie: texto(datos.serie),
+    numeroT: texto(datos.numeroT),
     etapas: leerEtapas((estado) => etapas[estado]),
     actualizado: fecha(datos.actualizado) ?? null,
   };

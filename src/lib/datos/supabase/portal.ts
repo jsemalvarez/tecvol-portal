@@ -25,7 +25,7 @@ export class PortalSupabase implements PortalRepositorio {
         if (!publico) return [];
         const archivos = listaDe(datos.archivos);
         for (const { id, ruta } of archivos) this.rutas.set(String(id), String(ruta));
-        return [{ ...publico, referencia: texto(datos.referencia), serie: texto(datos.serie), archivos: archivos.map(leerArchivo) }];
+        return [{ ...publico, referencia: texto(datos.referencia), archivos: archivos.map(leerArchivo) }];
       }),
     };
   }

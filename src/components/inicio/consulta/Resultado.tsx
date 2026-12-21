@@ -15,6 +15,18 @@ export function Resultado({ seguimiento, onOtra }: { seguimiento: SeguimientoPub
       <dl className="grid gap-x-8 gap-y-3 sm:grid-cols-[auto_1fr]">
         <dt className="rotulo pt-0.5 text-[0.9375rem]">Equipo</dt>
         <dd className="text-lg font-medium">{seguimiento.equipo || "Sin descripción"}</dd>
+        {seguimiento.serie && (
+          <>
+            <dt className="rotulo pt-0.5 text-[0.9375rem]">N.º de trafo</dt>
+            <dd className="text-lg font-medium">{seguimiento.serie}</dd>
+          </>
+        )}
+        {seguimiento.numeroT && (
+          <>
+            <dt className="rotulo pt-0.5 text-[0.9375rem]">N.º T</dt>
+            <dd className="text-lg font-medium">{seguimiento.numeroT}</dd>
+          </>
+        )}
         <dt className="rotulo pt-0.5 text-[0.9375rem]">Estado</dt>
         <dd className="text-lg">
           <strong className="font-semibold">{definicion.nombre}</strong>

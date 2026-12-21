@@ -10,14 +10,21 @@ export type { Rol, RolPersonal } from "./roles";
 export type Registro = "equipo" | "transformador" | "empresa" | "cuenta" | "personal" | "comercial";
 
 /**
- * El seguimiento público de una orden: solo lo que puede ver cualquiera
- * que tenga el código. Nada del cliente ni de presupuestos.
+ * El seguimiento público de una orden: solo lo que puede ver cualquiera que tenga el código. Nada de la
+ * empresa ni de presupuestos; sí los números del transformador, para que el cliente sepa cuál es.
  */
 export interface SeguimientoPublico {
   codigo: string;
   estado: EstadoReparacion;
   /** Descripción básica del equipo, p. ej. "Transformador trifásico 315 kVA · 13,2/0,4 kV". */
   equipo: string;
+  /**
+   * N.º de trafo, el de fábrica (en algunas chapas, N.º de serie o de fabricación). La consulta pública no lo da
+   * si es temporal (NT-0001), que al cliente no le dice nada.
+   */
+  serie?: string;
+  /** N.º T: el número interno que le pone la empresa al transformador. */
+  numeroT?: string;
   /** Fecha de inicio de cada etapa alcanzada. */
   etapas: Partial<Record<EstadoReparacion, Date>>;
   actualizado: Date | null;
@@ -30,8 +37,6 @@ export interface SeguimientoPublico {
 export interface EquipoCliente extends SeguimientoPublico {
   /** Cómo identifica el cliente a este equipo, p. ej. "Subestación Barrio Norte". */
   referencia?: string;
-  /** N.º de fabricación de la chapa (en algunas, N.º de serie). */
-  serie?: string;
   /** Los PDF de la orden. En el portal llegan solo los que no están dados de baja. */
   archivos?: ArchivoOrden[];
 }

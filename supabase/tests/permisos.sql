@@ -21,20 +21,22 @@ begin
   insert into auth.users (id, email) values
     (admin_, 'admin@p.test'), (jefe, 'jefe@p.test'), (jefe_baja, 'jefe-baja@p.test'), (cliente_a, 'a@p.test'),
     (cliente_b, 'b@p.test'), (cliente_baja, 'a-baja@p.test'), (comercial, 'comercial@p.test'), (suelta, 'suelta@p.test');
-  insert into public.empresas (id, nombre, cuit) values ('pea', 'Empresa A', '30545744569'), ('peb', 'Empresa B', null);
+  insert into public.empresas (id, nombre, cuit) values ('pea', 'Empresa A', '30545744569'), ('peb', 'Empresa B', null), ('pec', 'Empresa C', null);
   insert into public.personal (uid, email, rol, baja) values
     (admin_, 'admin@p.test', 'administrador', null), (jefe, 'jefe@p.test', 'jefe-taller', null),
     (jefe_baja, 'jefe-baja@p.test', 'jefe-taller', now());
   insert into public.clientes (uid, email, empresa, baja) values
     (cliente_a, 'a@p.test', 'pea', null), (cliente_b, 'b@p.test', 'peb', null), (cliente_baja, 'a-baja@p.test', 'pea', now());
   insert into public.comerciales (uid, nombre, email) values (comercial, 'Comercial', 'comercial@p.test');
-  insert into public.transformadores (id, empresa, numero, numero_t, equipo) values
-    ('pta', 'pea', '1001', 'T-1', 'Transformador A'), ('ptb', 'peb', '2001', null, 'Transformador B');
+  insert into public.transformadores (id, empresa, numero, provisorio, numero_t, equipo) values
+    ('pta', 'pea', '1001', false, 'T-1', 'Transformador A'), ('ptb', 'peb', '2001', false, null, 'Transformador B'),
+    ('ptc', 'pec', 'NT-0001', true, null, 'Transformador temporal');
   insert into public.ordenes (codigo, empresa, transformador, estado, etapa_ingresado, etapa_reparacion, referencia, motivo, baja) values
     ('PAAA2222', 'pea', 'pta', 'reparacion', now() - interval '9 days', now(), 'Subestación', 'Pierde aceite', null),
     ('PAAA3333', 'pea', null, 'ingresado', now(), null, null, null, null),
     ('PAAA4444', 'pea', 'pta', 'ingresado', now(), null, null, null, now()),
-    ('PBBB2222', 'peb', 'ptb', 'ingresado', now(), null, null, null, null);
+    ('PBBB2222', 'peb', 'ptb', 'ingresado', now(), null, null, null, null),
+    ('PCCC4444', 'pec', 'ptc', 'ingresado', now(), null, null, null, null);
   insert into public.archivos (orden, nombre, ruta, tamano, por, baja) values
     ('PAAA2222', 'uno.pdf', 'PAAA2222/1/uno.pdf', 10, 'jefe@p.test', null),
     ('PAAA2222', 'mal.pdf', 'PAAA2222/2/mal.pdf', 10, 'jefe@p.test', now()),
@@ -53,7 +55,11 @@ begin
       (null, 'anon no lee personal', $q$select count(*) from public.personal$q$, '42501'),
       (null, 'anon no crea empresas', $q$insert into public.empresas (nombre) values ('x')$q$, '42501'),
       (null, 'consulta pública: estado', $q$select public.seguimiento_publico('PAAA2222') ->> 'estado'$q$, 'reparacion'),
-      (null, 'consulta pública: solo lo público', $q$select string_agg(k, ',' order by k) from jsonb_object_keys(public.seguimiento_publico('PAAA2222')) k$q$, 'actualizado,codigo,equipo,estado,etapas'),
+      (null, 'consulta pública: solo lo público', $q$select string_agg(k, ',' order by k) from jsonb_object_keys(public.seguimiento_publico('PAAA2222')) k$q$, 'actualizado,codigo,equipo,estado,etapas,numeroT,serie'),
+      (null, 'consulta pública: N.º de trafo', $q$select public.seguimiento_publico('PAAA2222') ->> 'serie'$q$, '1001'),
+      (null, 'consulta pública: N.º T', $q$select public.seguimiento_publico('PAAA2222') ->> 'numeroT'$q$, 'T-1'),
+      (null, 'consulta pública: sin N.º T', $q$select string_agg(k, ',' order by k) from jsonb_object_keys(public.seguimiento_publico('PBBB2222')) k$q$, 'actualizado,codigo,equipo,estado,etapas,serie'),
+      (null, 'consulta pública: N.º de trafo temporal no', $q$select string_agg(k, ',' order by k) from jsonb_object_keys(public.seguimiento_publico('PCCC4444')) k$q$, 'actualizado,codigo,equipo,estado,etapas'),
       (null, 'consulta pública: etapas con fecha', $q$select string_agg(k, ',' order by k) from jsonb_object_keys(public.seguimiento_publico('PAAA2222') -> 'etapas') k$q$, 'ingresado,reparacion'),
       (null, 'consulta pública: sin transformador', $q$select public.seguimiento_publico('PAAA3333')$q$, null),
       (null, 'consulta pública: dada de baja', $q$select public.seguimiento_publico('PAAA4444')$q$, null),
