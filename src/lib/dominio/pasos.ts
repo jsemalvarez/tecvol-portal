@@ -1,5 +1,5 @@
 import { datosTallerVacios, type DatosTaller } from "./datos-taller";
-import { ESTADOS, indiceEstado, type EstadoReparacion } from "./estados";
+import { admiteFechaAutomatica, ESTADOS, indiceEstado, type EstadoReparacion } from "./estados";
 import { fechaDeCampo, fechaParaCampo, formatearFecha } from "./fechas";
 import { ITEMS_INSPECCION, paraCotizar, type Informe } from "./informe";
 import { protocoloCompleto, type Celdas } from "./protocolo";
@@ -209,6 +209,23 @@ const FECHA_DE: Record<EstadoReparacion, string> = {
 export type ValoresFechas = Partial<Record<EstadoReparacion, string>>;
 
 export type ErroresFechas = Partial<Record<EstadoReparacion, string>>;
+
+/**
+ * En los pasos que son solo dos fechas (4: enviado y aprobado; 7: listo y entregado), si guardar anota la segunda con
+ * la de hoy: es la que mueve la O.T. Si lo que se está guardando es la primera, se guarda solo esa: el presupuesto se
+ * envía un día y se aprueba otro, y de esa diferencia sale cuánto se tardó en aprobar. Tampoco la anota si ya tiene
+ * fecha, escrita o guardada (borrarla es volver atrás), ni si la O.T. ya está en una etapa posterior.
+ */
+export function anotaSegundaFecha(
+  guardadas: Partial<Record<EstadoReparacion, Date>>,
+  valores: ValoresFechas,
+  primera: EstadoReparacion,
+  segunda: EstadoReparacion,
+): boolean {
+  const guardada = guardadas[primera];
+  const primeraSinCambios = (valores[primera] ?? "") === (guardada ? fechaParaCampo(guardada) : "");
+  return primeraSinCambios && !valores[segunda] && admiteFechaAutomatica(guardadas, segunda);
+}
 
 const diaLegible = (dia: string) => formatearFecha(fechaDeCampo(dia)!);
 

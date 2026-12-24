@@ -139,8 +139,9 @@ export function estadoDeEtapas(etapas: Partial<Record<EstadoReparacion, Date>>):
 }
 
 /**
- * Si la etapa puede tomar sola la fecha de hoy al cargar los datos de su paso (3, 5 y 6): todavía no tiene fecha y
- * ninguna etapa posterior tiene. Así no se pisa lo que anotó el taller y las fechas siguen su orden.
+ * Si la etapa puede tomar sola la fecha de hoy al cargar los datos de su paso (3, 5 y 6) o al guardarlo (4 y 7):
+ * todavía no tiene fecha y ninguna etapa posterior tiene. Así no se pisa lo que anotó el taller y las fechas siguen
+ * su orden.
  */
 export function admiteFechaAutomatica(etapas: Partial<Record<EstadoReparacion, Date>>, etapa: EstadoReparacion): boolean {
   return !etapas[etapa] && ESTADOS.slice(indiceEstado(etapa) + 1).every((e) => !etapas[e]);

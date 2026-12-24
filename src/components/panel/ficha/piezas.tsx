@@ -305,11 +305,14 @@ export function useFechasPaso(equipo: EquipoTaller, etapas: readonly EstadoRepar
       return Object.keys(encontrados).length === 0;
     },
     /**
-     * Las etapas con lo escrito. Con `conDatos`, si la fecha automática quedó vacía sin que nadie la tocara (un paso
-     * con datos de antes, que se guarda sin cambios), va la de hoy.
+     * Las etapas con lo escrito y, con la fecha de hoy, la de `marcar` (pasos 4 y 7). Con `conDatos`, si la fecha
+     * automática quedó vacía sin que nadie la tocara (un paso con datos de antes, que se guarda sin cambios), también
+     * va la de hoy.
      */
-    etapasNuevas: (conDatos = false) =>
-      etapasConFechas(equipo.etapas, conDatos && automatica && admite && !valores[automatica] ? { ...valores, [automatica]: hoy } : valores),
+    etapasNuevas({ conDatos, marcar }: { conDatos?: boolean; marcar?: EstadoReparacion }) {
+      const conHoy = marcar ?? (conDatos && automatica && admite && !valores[automatica] ? automatica : undefined);
+      return etapasConFechas(equipo.etapas, conHoy ? { ...valores, [conHoy]: fechaParaCampo(new Date()) } : valores);
+    },
   };
 }
 
@@ -332,15 +335,15 @@ export type FechasPaso = ReturnType<typeof useFechasPaso>;
 /**
  * Guarda las fechas de un paso, si cambiaron, y avisa qué ve ahora la empresa, con la opción de deshacer.
  * Con `principal`, si se sigue sin la fecha de esa etapa, avisa que para la empresa no cambió nada. Con `conDatos`
- * (el paso tiene algo cargado), la fecha automática que quedó vacía toma la de hoy.
+ * (el paso tiene algo cargado), la fecha automática que quedó vacía toma la de hoy; con `marcar`, la de esa etapa.
  */
 export async function guardarFechas(
   api: ApiPanel,
   equipo: EquipoTaller,
   fechas: FechasPaso,
-  { seguir, principal, conDatos = false }: { seguir: boolean; principal?: EstadoReparacion; conDatos?: boolean },
+  { seguir, principal, conDatos, marcar }: { seguir: boolean; principal?: EstadoReparacion; conDatos?: boolean; marcar?: EstadoReparacion },
 ) {
-  const etapas = fechas.etapasNuevas(conDatos);
+  const etapas = fechas.etapasNuevas({ conDatos, marcar });
   if (mismasEtapas(etapas, equipo.etapas)) {
     const sinFecha = seguir && principal && !etapas[principal];
     api.avisar(sinFecha ? `Se guardó. Sin la fecha, la empresa sigue viendo «${DEFINICIONES[equipo.estado].rotulo}».` : "Se guardó.");

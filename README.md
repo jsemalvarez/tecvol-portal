@@ -218,9 +218,11 @@ En `/panel` el personal (los dos roles):
   pero deja cargarlo. **La fecha de cada etapa se carga en su paso** y el estado pasa a ser la última etapa con
   fecha. Los pasos con datos la completan solos con la de hoy, si está vacía y ninguna etapa posterior tiene fecha:
   el 3 y el 6 apenas se carga el informe o una lectura del protocolo (a la vista, se puede cambiar), y el 5 al guardar
-  sus datos, como la aprobación del paso 4. Los pasos 4 y 7 son solo fechas y se cargan a mano. Para saltear una etapa
-  se carga la fecha de la que sigue; para volver atrás se borra la fecha. Abajo, los PDF, el **recorrido** con la duración
-  de cada etapa, las demás O.T. del transformador y la baja. `/panel/editar`, `/panel/informe` y
+  sus datos, como la aprobación del paso 4. Los pasos 4 y 7 son solo dos fechas:
+  guardar anota sola la segunda (aprobado, entregado) con la de hoy, y el botón lo dice ("Marcar aprobado", "Marcar
+  entregado"); si lo que se guarda es la primera (enviado, listo), queda solo esa, y así se ve cuánto se tardó en
+  aprobar. Para saltear una etapa se carga la fecha de la que sigue; para volver atrás se borra la fecha. Abajo, los
+  PDF, el **recorrido** con la duración de cada etapa, las demás O.T. del transformador y la baja. `/panel/editar`, `/panel/informe` y
   `/panel/datos-taller` redirigen a su paso.
 - Carga el **protocolo de ensayo eléctrico** en el paso 6: es el Excel del taller (`referencias/taller/Giorno 315KVA.xlsx`)
   tal cual, con las mismas celdas para completar y las mismas cuentas (`lib/dominio/protocolo.ts`, celda por celda; el
