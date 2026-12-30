@@ -401,7 +401,7 @@ The lookup result's sign, mounted like a real one: pure white, `chapa` radius, 1
 - **Error:** the line turns rojo; a red alert icon and red message sit below.
 
 ### Bands
-- **Footer (atardecer):** the drawing strip, then a durazno band in tinta: the logo on its white plate, the two services in label type (1.125rem, 1.25rem from 640px) each led by a 20 by 4px orange bar, "Contacto" (the workshop's address; pending lockout tags for what is missing) and "Accesos" under 2px tinta heading rules with hairlines of tinta mixed 25% into durazno between rows, and a closing row with the © line and, with test data, the test codes.
+- **Footer (atardecer):** the drawing strip, then a durazno band in tinta: the logo on its white plate, the two services in label type (1.125rem, 1.25rem from 640px) each led by a 20 by 4px orange bar, "Contacto" (the workshop's address; pending lockout tags for what is missing) and "Accesos" under 2px tinta heading rules with hairlines of tinta mixed 25% into durazno between rows, and a closing row with the © line, the developer credit ("Desarrollado por IterA Software", capital A on purpose, linked to its site) and, with test data, the test codes.
 
 ### Login (ingreso)
 Described under Layout.

@@ -91,6 +91,12 @@ export function Pie() {
         <div className={`border-t ${LINEA_FINA}`}>
           <div className="mx-auto flex max-w-[1680px] flex-wrap justify-between gap-x-8 gap-y-2 px-5 py-5 text-[0.9375rem] sm:px-8">
             <p>© {ANIO} Tecvol · Ingeniería electromecánica</p>
+            <p>
+              Desarrollado por{" "}
+              <a href="https://www.iterasoftware.com.ar/" target="_blank" rel="noopener" className="whitespace-nowrap underline">
+                IterA Software
+              </a>
+            </p>
             {modoDatos === "local" && (
               <p>Datos de prueba. Códigos para probar el seguimiento: {CODIGOS_DE_PRUEBA.map(formatearCodigo).join(" · ")}</p>
             )}
