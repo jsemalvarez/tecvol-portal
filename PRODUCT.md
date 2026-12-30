@@ -91,7 +91,7 @@ Disponible: el logo oficial (`public/marca/tecvol-logo.png`) y, fuera del reposi
 El área es nueva. No hay fotos del taller o de equipos, modelos de protocolo de ensayo, presupuesto, clientes con nombre, testimonios ni métricas.
 
 Pendientes, sin inventar:
-- **Datos de contacto** del taller (teléfono, email, dirección).
+- **Datos de contacto** del taller (teléfono y email). La dirección ya está: Magallanes 3067, Mar del Plata.
 - **Detalles técnicos del servicio** (rango de potencias y tensiones, tipos de transformador que se reparan).
 
 Hasta que lleguen, se muestran marcados como pendientes.

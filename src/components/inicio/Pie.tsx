@@ -5,11 +5,16 @@ import { modoDatos } from "@/lib/datos/repositorios";
 import { CODIGOS_DE_PRUEBA } from "@/lib/datos/local";
 import { formatearCodigo } from "@/lib/dominio/codigo";
 import { IlustracionAtardecer } from "./IlustracionAtardecer";
+import { DIRECCION_TALLER } from "./taller";
 
 const ANIO = new Date().getFullYear();
 
-/** Datos de contacto del taller: pendientes hasta que Tecvol los confirme. */
-const DATOS_CONTACTO = ["Teléfono", "Email", "Dirección"];
+/** Datos de contacto del taller: los que no tienen valor salen como pendientes hasta que Tecvol los confirme. */
+const DATOS_CONTACTO: { dato: string; valor?: string }[] = [
+  { dato: "Teléfono" },
+  { dato: "Email" },
+  { dato: "Dirección", valor: DIRECCION_TALLER },
+];
 
 const ACCESOS = [
   { texto: "Consultar estado", href: "#titulo-inicio" },
@@ -62,12 +67,10 @@ export function Pie() {
           <div className="lg:col-span-4">
             <h2 className="rotulo border-b-2 border-tinta pb-2 text-[0.9375rem]">Contacto</h2>
             <dl>
-              {DATOS_CONTACTO.map((dato) => (
+              {DATOS_CONTACTO.map(({ dato, valor }) => (
                 <div key={dato} className={`flex items-center justify-between gap-4 border-b py-3 ${LINEA_FINA}`}>
                   <dt>{dato}</dt>
-                  <dd>
-                    <span className="tarjeta-bloqueo">Pendiente</span>
-                  </dd>
+                  <dd className="text-right">{valor ?? <span className="tarjeta-bloqueo">Pendiente</span>}</dd>
                 </div>
               ))}
             </dl>

@@ -4,6 +4,7 @@ import { Leyenda } from "./Leyenda";
 import { Pie } from "./Pie";
 import { Portal } from "./Portal";
 import { Servicios } from "./Servicios";
+import { Ubicacion } from "./Ubicacion";
 
 /** Página de inicio. `codigoInicial` llega por el QR de la orden de ingreso. */
 export function Inicio({ codigoInicial }: { codigoInicial?: string }) {
@@ -16,6 +17,7 @@ export function Inicio({ codigoInicial }: { codigoInicial?: string }) {
           <Portal />
           <Servicios />
           <FormularioConsulta />
+          <Ubicacion />
         </div>
       </main>
       <Pie />
